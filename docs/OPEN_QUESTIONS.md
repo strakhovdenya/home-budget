@@ -1,5 +1,15 @@
 # Remaining implementation-level questions
 
+## HB-029 — compact obligations and savings UX — owner decisions (2026-12-06)
+
+**Статус:** RESOLVED (владелец утвердил план после независимого ревью ChatGPT с 5 обязательными уточнениями и разрешил scoped-реализацию). См. [план HB-029](planning/hb-029-compact-obligations-savings-ux.md) и [Issue #35](https://github.com/strakhovdenya/home-budget/issues/35).
+
+- **Q-HB29-01 · RESOLVED — owner 2026-12-06:** утверждён **единый** компактный адаптивный обзор по умолчанию с inline-раскрытием выбранной строки на месте (без глобального переключателя `Compact / Expanded` и без модального `<Dialog>` деталей). На мобильном (`< md`) раскрывается сама строка по тапу с явным шевроном без полноширинной кнопки `Детали и история` под каждой записью, с сохранением доступного именования действия и совместимости существующих тестов.
+- **Q-HB29-02 · RESOLVED — owner 2026-12-06 (вариант A):** по умолчанию фильтр `Статус` установлен на активные (`UNPAID` / `ACTIVE`); закрытые (`PAID`/`CANCELLED`/`RELEASED`) и `Все статусы` доступны через существующий фильтр статуса и штатный `Сбросить фильтры` без отдельной кнопки «Показать все». На мобильном при свёрнутой панели фильтров текущий охват фильтра виден прямо в контроле.
+- **Q-HB29-03 · RESOLVED — owner 2026-12-06:** без правок `management-reader.ts` / `Obligation` DTO / схемы БД; используется локаль-зависимая сортировка по названию + `originPeriod` на уровне UI (`shared presentation change only`), причём выбранный критерий сортировки реально управляет порядком (сортировка по названию держит одноимённые записи рядом даже при смешанных статусах).
+
+Принятые 5 обязательных уточнений к реализации зафиксированы в [плане HB-029](planning/hb-029-compact-obligations-savings-ux.md) (включая упрощённое обновление с закрытием устаревшей раскрытой панели без цепочек автодозагрузки истории, точные `bigint`-итоги с различением `outstanding`, возможных без резерва, фактических резервов, активных накоплений и исторических сумм терминальных записей, а также D36-согласованные синтетические вайрфреймы).
+
 ## HB-023 — Cancelled (owner decision) — 2026-11-17
 
 **Final disposition:** owner cancelled HB-023, not Done. Do not import October or implement the proposed external archive. No outstanding implementation gate remains for this cancelled task. November stays independent and unchanged. No real financial values are retained here. See the [cancelled plan](planning/hb-023-october-one-time-transfer.md).

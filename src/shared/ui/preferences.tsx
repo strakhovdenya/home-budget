@@ -8,7 +8,7 @@ import { useColorScheme } from '@mui/material/styles';
 import { setLocale } from '../i18n/actions';
 import { locales } from '../i18n/config';
 
-export function Preferences() {
+export function Preferences({ stacked = false }: { stacked?: boolean } = {}) {
   const t = useTranslations('preferences');
   const locale = useLocale();
   const router = useRouter();
@@ -17,7 +17,7 @@ export function Preferences() {
   const [error, setError] = useState(false);
   const id = useId();
   return <Stack spacing={2}>
-    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+    <Stack direction={stacked ? 'column' : { xs: 'column', sm: 'row' }} spacing={2}>
       <FormControl size="small" sx={{ minWidth: 150, flex: 1 }} disabled={pending}>
         <InputLabel htmlFor={`${id}-language`}>{t('language')}</InputLabel>
         <Select native id={`${id}-language`} value={locale} label={t('language')} onChange={(event) => {
