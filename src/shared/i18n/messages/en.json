@@ -425,7 +425,10 @@
     "sameMonthRoutine": "Ordinary balance update. No month transition is required unless earlier funding remains unresolved.",
     "otherActions": "Other explicitly confirmed actions",
     "transitionEntry": "Update budget or start month",
-    "sameDayHint": "Confirmed events already exist on this date. This new check will follow them. Confirm this order separately."
+    "sameDayHint": "Confirmed events already exist on this date. This new check will follow them. Confirm this order separately.",
+    "autoModePausedInvalid": "Enter a valid nonnegative card balance to auto-fill {month}.",
+    "freshStartInsufficientFuture": "The entered balance is less than the retained future allocations ({amount}). Edit the distribution manually or review future-month changes.",
+    "reloadAutoPaused": "The server base changed; your draft was retained and automatic filling stopped to prevent overwriting."
   },
   "auth": {
     "title": "Welcome home",

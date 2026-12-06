@@ -425,7 +425,10 @@
     "sameMonthRoutine": "Normale Aktualisierung des Kontostands. Kein Monatsübergang erforderlich, solange keine frühere Finanzierung offen ist.",
     "otherActions": "Weitere ausdrücklich bestätigte Aktionen",
     "transitionEntry": "Budget aktualisieren oder Monat beginnen",
-    "sameDayHint": "An diesem Datum gibt es bereits bestätigte Ereignisse. Die neue Prüfung wird danach gespeichert. Bestätigen Sie diese Reihenfolge gesondert."
+    "sameDayHint": "An diesem Datum gibt es bereits bestätigte Ereignisse. Die neue Prüfung wird danach gespeichert. Bestätigen Sie diese Reihenfolge gesondert.",
+    "autoModePausedInvalid": "Geben Sie einen gültigen nichtnegativen Kartenstand ein, um {month} automatisch zu füllen.",
+    "freshStartInsufficientFuture": "Der eingegebene Kartenstand ist kleiner als die Summe der erhaltenen Zukunftsmonate ({amount}). Verteilungsbeträge manuell prüfen oder Änderungen künftiger Monate bestätigen.",
+    "reloadAutoPaused": "Die Serverbasis hat sich geändert; Ihr Entwurf bleibt erhalten und das automatische Füllen wurde zur Sicherheit gestoppt."
   },
   "auth": {
     "title": "Willkommen zu Hause",
