@@ -379,6 +379,13 @@ IDs are created now. Earlier “HB-027 deployment” was an unapproved idea, not
 task; HB-022–026 remain assigned, no HB-019.3 is added.
 **Authority:** [D50](DECISIONS.md#hb-0192-mvp-boundary--owner-2026-11-09).
 
+## Phase 2 usability follow-up
+
+### HB-028 · Single-entry card balance and suggested monthly allocation · `HB-028 → #34`
+**Status:** Done · **Owner Acceptance:** 2026-12-06 (independent ZIP review **APPROVED 0/0/0/0**) · **Priority:** P1 · **Dependencies:** HB-017, HB-019.1 · **Area:** UX / budget update
+**Deliverables:** invisible local-draft balance-to-current-month allocation auto-fill for clean eligible seeds (preserving past zero rows), permanent draft lock (`manualVectorEdited = true`) solely on actual allocation/period/row edits while preserving focus/click/hover/selection and distinguishing temporary pauses (`reuse`, `CARRY`/`DEFER`, `parseBerlinDate` out-of-month/invalid/future dates, invalid balance, `B < sum(future)`), unified `FRESH_START` balance tracking (`past = 0, current = B - future, future` unchanged) without overwriting manually edited vectors, incompatible `reloadBase` protection (`autoBlockedByReload`), removed redundant controls (`restore-auto`, `freshStartApply`, permanent mode captions), `makeBudgetCommand` `balance`-before-`allocations` ordering, and the two authorized `calendar.target` fixes in `tests/integration/update-budget.test.ts` (lines 44 and 69).
+**Acceptance:** [Issue #34](https://github.com/strakhovdenya/home-budget/issues/34), [plan](planning/hb-028-single-entry-allocation-ux.md), [scenarios](../tests/scenarios/phase-01/hb-028-single-entry-allocation-ux.md), [verification](planning/hb-028-verification.md); `BR-01/02/05/11`, `D40–D44`, `D62`, `ADR0001–0003`. Verification before PR: `check_agent_docs`, ESLint (`src` + HB-028 tests), `tsc` (excluding `tmp/`), targeted Vitest (`13` files, `201/201` including `tests/hb028-single-entry.test.tsx` `10/10` and `tests/finance-coverage.test.ts` `99/99`), targeted PG18 integration (`2` files, `31/31`; pre-M1/M2 full `18/18` `559/559`), Docker `finance-run.ts` (`D-00`..`D-15`, `lint-D`, `next-typegen`, `typecheck`, `own-next-build`), and D62 UI QA (`1280x800` EN light, `320x640` RU dark & DE light). PR CI runs full unfiltered `lint`, `typecheck`, `TZ=UTC` `pnpm test`, `build`, migrations, `test:integration`, `TZ=America/Los_Angeles` timezone subset, and `check-finance-coverage.mjs check` before squash merge.
+
 ## Backlog review workflow
 
 - To start: choose the **first Ready** task. Agent reads AGENTS.md + related BR/ADR/scenarios. Agent proposes scoped changes and tests before coding.

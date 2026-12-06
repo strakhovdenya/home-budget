@@ -41,7 +41,7 @@ async function command(f:Awaited<ReturnType<typeof fixture>>,cp=checkpoint(calen
     payload:{schemaVersion:1,knowledgeCut:seed.knowledgeCut,baseCheckpointId:seed.baseCheckpointId,baseVectorId:seed.baseVectorId,effectiveDate:cp.observedDate,
       checkpoint:cp,allocationChange:null,completeVectorConfirmed:true,obligations:o,savings:ss}}));
 }
-async function initial(){const f=await fixture(),c=await command(f,undefined,[createObligation('20000')],[createSaving('5000')]);
+async function initial(){const f=await fixture(),c=await command(f,undefined,[createObligation('20000',calendar.target)],[createSaving('5000',calendar.target)]);
   const reviewed=value(await f.repo.preview(f.scope,c)),confirmed=value(prepareCommand(reviewed));value(await f.repo.confirm(f.scope,confirmed));return {f,confirmed};}
 
 it('HB17-P01 persists one initial aggregate check/vector/identity set and immutable review evidence',async()=>{
@@ -66,7 +66,7 @@ it('HB17-P08 refuses a foreign account before receipt/status/history disclosure'
 
 it('HB17-U15 HB17-P01 disjoint CARRY and PAID persist one vector/position with full funding proof',async()=>{
   const f=await fixture(),first=await command(f,checkpoint(calendar.pastDay(20),'90000',{[calendar.past]:'40000',[calendar.target]:'50000'}),
-    [createObligation('30000',calendar.past),createObligation('2000')],[createSaving('5000',calendar.past)]);
+    [createObligation('30000',calendar.past),createObligation('2000',calendar.target)],[createSaving('5000',calendar.past)]);
   value(await f.repo.confirm(f.scope,value(prepareCommand(value(await f.repo.preview(f.scope,first))))));
   const seed=value(await f.repo.load(f.scope)) as unknown as Seed;
   const cp=checkpoint(seed.today,'88000',{[calendar.past]:'0',[calendar.target]:'88000'}),paid=seed.obligations.find(e=>e.fundingPeriod===calendar.target)!;
