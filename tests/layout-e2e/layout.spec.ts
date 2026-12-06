@@ -4,7 +4,7 @@ import {writeFileSync} from 'node:fs';
 import {installSession} from '../e2e/support/session';
 import {noWrite,database,hydrated} from '../e2e/support/proof';
 import {monitor,quiet} from '../e2e/support/history-proof';
-import {historyViews,themes} from '../e2e/support/layout-history';
+import {historyViews,preferenceScope,themes} from '../e2e/support/layout-history';
 import ru from '../../src/shared/i18n/messages/ru.json' with {type:'json'};
 import de from '../../src/shared/i18n/messages/de.json' with {type:'json'};
 import en from '../../src/shared/i18n/messages/en.json' with {type:'json'};
@@ -43,7 +43,7 @@ test(name+' localized saved history and report routes fit the actual viewport',a
      // Exercise each distinct choice and await its actual action/transition.
      // Selecting the already-active value adds an unrelated refresh to the flow.
      for(const next of [...(['ru','de','en'] as const).filter(l=>l!==locale),locale] as const){
-      const control=page.getByLabel(current.preferences.language,{exact:true});await hydrated(control);
+      const control=(await preferenceScope(page,current)).locator.getByLabel(current.preferences.language,{exact:true});await hydrated(control);
       const action:{to:string;before:string;status?:number;cookie?:string;after?:string;secureLocaleCookie?:boolean}={to:next,before:await control.inputValue()};localeActions.push(action);
       const pending=page.waitForResponse(r=>{if(r.request().method()!=='POST'||!r.request().headers()['next-action'])return false;try{return JSON.parse(r.request().postData()??'[]')[0]===next;}catch{return false;}});
       await control.selectOption(next);const response=await pending;await response.finished();action.status=response.status();expect(action.status,'H_REAL_LOCALE_ACTION').toBe(200);
@@ -52,7 +52,10 @@ test(name+' localized saved history and report routes fit the actual viewport',a
       await expect.poll(async()=>(await context.cookies()).find(c=>c.name==='home-budget-locale')?.value,{message:'H_LOCALE_COOKIE_APPLIED_AFTER_REAL_ACTION'}).toBe(next);
       action.cookie=(await context.cookies()).find(c=>c.name==='home-budget-locale')?.value;expect(action.cookie).toBe(next);
       current=catalogs[next];await expect(page.locator('html')).toHaveAttribute('lang',next);await expect(page.getByRole('heading',{name:current.financialHistory.title,exact:true})).toBeVisible();
-      const refreshed=page.getByLabel(current.preferences.language,{exact:true});await expect(refreshed).toBeEnabled();await hydrated(refreshed);action.after=await refreshed.inputValue();expect(action.after).toBe(next);await quiet(page);await check('locale-switch-'+next);
+      const refreshedScope=await preferenceScope(page,current);
+      const refreshed=refreshedScope.locator.getByLabel(current.preferences.language,{exact:true});await expect(refreshed).toBeEnabled();await hydrated(refreshed);action.after=await refreshed.inputValue();expect(action.after).toBe(next);
+      if(refreshedScope.mobileDrawerOpened){await page.keyboard.press('Escape');await expect(refreshedScope.locator).not.toBeVisible();}
+      await quiet(page);await check('locale-switch-'+next);
      }
     }
     expect(errors,'H_NO_BROWSER_RENDER_ERRORS').toEqual([]);expect(external,'H_NO_EXTERNAL_REQUESTS').toBe(0);

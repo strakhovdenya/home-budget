@@ -141,6 +141,29 @@ describe('HB-005 shell', () => {
     await waitFor(() => expect(document.activeElement).toBe(trigger));
   });
 
+  it('HB-029 exposes preferences and session controls inside the mobile drawer bottom section', async () => {
+    render(
+      <NextIntlClientProvider locale="ru" messages={catalogs.ru} timeZone="Europe/Berlin">
+        <AppThemeProvider>
+          <AppShell sessionControl={<div><span>{catalogs.ru.auth.signedIn}</span><button type="button">{catalogs.ru.auth.logout}</button></div>}>
+            <PlaceholderScreen section="overview" />
+          </AppShell>
+        </AppThemeProvider>
+      </NextIntlClientProvider>,
+    );
+    const trigger = screen.getByRole('button', { name: catalogs.ru.shell.openMenu });
+    await userEvent.click(trigger);
+    const dialog = screen.getByRole('dialog', { name: catalogs.ru.shell.navigation });
+    expect(within(dialog).getByText(catalogs.ru.auth.signedIn)).toBeTruthy();
+    expect(within(dialog).getByRole('button', { name: catalogs.ru.auth.logout })).toBeTruthy();
+    await userEvent.selectOptions(within(dialog).getByRole('combobox', { name: catalogs.ru.preferences.language }), 'en');
+    expect(mocks.setLocale).toHaveBeenCalledWith('en');
+    expect(mocks.refresh).toHaveBeenCalledOnce();
+    await userEvent.selectOptions(within(dialog).getByRole('combobox', { name: catalogs.ru.preferences.theme }), 'dark');
+    expect(localStorage.getItem('home-budget-mode')).toBe('dark');
+    expect(document.documentElement.getAttribute('data-mui-color-scheme')).toBe('dark');
+  });
+
   it('HBU-001 renders functional preferences on Settings', () => {
     render(<NextIntlClientProvider locale="en" messages={catalogs.en}><AppThemeProvider><Preferences /></AppThemeProvider></NextIntlClientProvider>);
     expect(screen.getByRole('combobox', { name: 'Language' })).toBeTruthy();

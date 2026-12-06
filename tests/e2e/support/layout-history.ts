@@ -49,14 +49,31 @@ export async function historyViews(page:Page,t:typeof en,check:(stage:string)=>P
  await layoutGoto(page,'/months?period='+f.calendar.m+'&version=1');await quiet(page);
  await expect(page.getByRole('heading',{name:t.monthClosing.version.replace('{n}','1'),exact:true})).toBeVisible();
 }
+export async function preferenceScope(page: Page, t: typeof en) {
+  const dialog = page.getByRole('dialog', { name: t.shell.navigation, exact: true });
+  if (await dialog.isVisible()) {
+    return { locator: dialog, mobileDrawerOpened: true };
+  }
+  const trigger = page.getByRole('button', { name: t.shell.openMenu, exact: true });
+  if (await trigger.isVisible()) {
+    await trigger.click();
+    await expect(dialog).toBeVisible();
+    return { locator: dialog, mobileDrawerOpened: true };
+  }
+  return { locator: page.locator('header'), mobileDrawerOpened: false };
+}
+
 export async function themes(page:Page,t:typeof en,check:(stage:string)=>Promise<void>){
- const select=page.getByLabel(t.preferences.theme,{exact:true}),body=await page.locator('main').innerText();
+ const body=await page.locator('main').innerText();
  for(const mode of ['light','dark','system']){
-  await select.selectOption(mode);await page.emulateMedia({colorScheme:'dark'});
+  const scope=await preferenceScope(page,t);
+  await scope.locator.getByLabel(t.preferences.theme,{exact:true}).selectOption(mode);
+  if(scope.mobileDrawerOpened){await page.keyboard.press('Escape');await expect(scope.locator).not.toBeVisible();}
+  await page.emulateMedia({colorScheme:'dark'});
   await expect(page.locator('html')).toHaveAttribute('data-mui-color-scheme',mode==='system'?'dark':mode);
   expect(await page.locator('main').innerText(),'H_THEME_RETAINS_FINANCIAL_TEXT').toBe(body);await check('theme-'+mode);
   await page.locator('main').evaluate(el=>el.scrollIntoView({block:'start'}));await page.screenshot({path:'/work/test-results/h-theme-'+mode+'.png'});
   if(mode==='system'){await page.emulateMedia({colorScheme:'light'});await expect(page.locator('html')).toHaveAttribute('data-mui-color-scheme','light');await check('theme-system-light');}
  }
- await noWrite('H_THEME_RELOAD',async()=>{await layoutReload(page);await quiet(page);await expect(select).toHaveValue('system');});
+ await noWrite('H_THEME_RELOAD',async()=>{await layoutReload(page);await quiet(page);const scope=await preferenceScope(page,t);await expect(scope.locator.getByLabel(t.preferences.theme,{exact:true})).toHaveValue('system');if(scope.mobileDrawerOpened){await page.keyboard.press('Escape');await expect(scope.locator).not.toBeVisible();}});
 }
