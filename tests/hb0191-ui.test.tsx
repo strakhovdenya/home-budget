@@ -39,8 +39,10 @@ it('HBUX-015/016/018/036 primary fresh start is a deliberate action without writ
   const f=seed(),a=actions();render(tree(<UpdateBudgetScreen initialSeed={f} actions={a}/>));
   const button=screen.getByRole('button',{name:'Start month with actual balance'});expect(button.getAttribute('aria-pressed')).toBe('false');
   expect(a.preview).not.toHaveBeenCalled();expect(a.confirm).not.toHaveBeenCalled();await userEvent.click(button);
-  expect(button.getAttribute('aria-pressed')).toBe('true');expect((screen.getByRole('checkbox',{name:/I confirm clearing past active allocations/}) as HTMLInputElement).checked).toBe(false);
-  expect((screen.getByRole('checkbox',{name:/I confirm the full transfer/}) as HTMLInputElement).checked).toBe(false);expect(a.confirm).not.toHaveBeenCalled();
+  expect(button.getAttribute('aria-pressed')).toBe('true');
+  expect(screen.queryByRole('checkbox', { name: /I confirm clearing past active allocations/ })).toBeNull();
+  expect(screen.queryByRole('checkbox', { name: /I confirm the full transfer/ })).toBeNull();
+  expect(a.confirm).not.toHaveBeenCalled();
 });
 it('HBUX-011/013/014/036 ordinary path hides transition selector, alternatives preserve canonical intent',async()=>{
   const f={...seed(),today:'2026-11-24'},a=actions();render(tree(<UpdateBudgetScreen initialSeed={f} actions={a}/>));expect(screen.queryByRole('combobox',{name:'Choose action'})).toBeNull();
@@ -52,8 +54,10 @@ it('HBUX-011/013/014/036 ordinary path hides transition selector, alternatives p
 it('HBUX-035 saved result is verified history, one success, read failure never saves twice',async()=>{
   const f={...seed(),today:'2026-11-24'},receipt={updateId:'verified-id',recordedSeq:'2',aggregateRevision:'2'},a=actions();
   a.preview=vi.fn(async input=>({ok:true as const,value:JSON.parse(JSON.stringify({...input as object,payload:{review}}))}));a.confirm=vi.fn(async()=>({ok:true as const,value:receipt}));a.history=vi.fn(async()=>({ok:false as const,code:'STORAGE_ERROR' as const}));
-  render(tree(<UpdateBudgetScreen initialSeed={f} actions={a}/>));await userEvent.click(screen.getByRole('checkbox',{name:/I have checked the complete allocation/}));await userEvent.click(screen.getByRole('button',{name:'Preview result'}));
-  await userEvent.click(await screen.findByRole('button',{name:'Confirm update'}));await screen.findByText(/Update saved/);
+  render(tree(<UpdateBudgetScreen initialSeed={f} actions={a} />));
+  await userEvent.click(screen.getByRole('button', { name: /^Review update/ }));
+  await userEvent.click(await screen.findByRole('button', { name: /^Save balance/ }));
+  await screen.findByText(/Update saved/);
   expect(screen.getAllByRole('status').filter(e=>e.textContent?.includes('Update saved'))).toHaveLength(1);
   a.history=vi.fn(async()=>({ok:true as const,value:JSON.parse(JSON.stringify([{receipt,recordedAt:'2026-11-04T12:00:00Z',review}]))}));
   await userEvent.click(screen.getByRole('button',{name:'Retry reading'}));

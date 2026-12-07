@@ -41,7 +41,11 @@ function setup(unknown=false){
   return {a,receipt,user:userEvent.setup()};
 }
 const balance=()=>screen.getByRole('textbox',{name:t.balance})as HTMLInputElement;
-async function save(f:ReturnType<typeof setup>){await f.user.click(screen.getByRole('checkbox',{name:t.vectorConsent}));await f.user.click(screen.getByRole('button',{name:t.preview}));await f.user.click(await screen.findByRole('button',{name:t.confirm}));await waitFor(()=>expect(f.a.confirm).toHaveBeenCalledTimes(1));}
+async function save(f: ReturnType<typeof setup>) {
+  await f.user.click(screen.getByRole('button', { name: /^Review update/ }));
+  await f.user.click(await screen.findByRole('button', { name: /^Save balance/ }));
+  await waitFor(() => expect(f.a.confirm).toHaveBeenCalledTimes(1));
+}
 
 it('HB18-R1 clean reopen uses fresh server seed and creates no financial request',async()=>{
   const f=setup();await f.user.click(screen.getByText('leave route'));await f.user.click(screen.getByText('reopen route'));
@@ -51,8 +55,10 @@ it('HB18-R1 clean reopen uses fresh server seed and creates no financial request
 it('HB18-R1 saved receipt survives navigation while clean fields and consents use fresh seed',async()=>{
   const f=setup();await save(f);await screen.findByText(f.receipt.updateId);await f.user.click(screen.getByText('leave route'));await f.user.click(screen.getByText('reopen route'));
   expect(balance().value).toBe('600.00');expect(screen.getByText(f.receipt.updateId)).toBeTruthy();
-  expect((screen.getByRole('checkbox',{name:t.vectorConsent})as HTMLInputElement).checked).toBe(false);
-  expect(screen.queryByRole('button',{name:t.confirm})).toBeNull();expect(f.a.confirm).toHaveBeenCalledTimes(1);expect(f.a.preview).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole('checkbox',{name:t.vectorConsent})).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Save balance/ })).toBeNull();
+  expect(f.a.confirm).toHaveBeenCalledTimes(1);
+  expect(f.a.preview).toHaveBeenCalledTimes(1);
 });
 it('HB18-R1 dirty draft retains its reviewed base across navigation instead of auto rebasing',async()=>{
   const f=setup();await f.user.clear(balance());await f.user.type(balance(),'444.44');await f.user.click(screen.getByText('leave route'));await f.user.click(screen.getByText('reopen route'));

@@ -29,30 +29,38 @@ function setup(locale:keyof typeof catalogs='en'){
   const tree=<NextIntlClientProvider locale={locale} messages={catalogs[locale]} timeZone="Europe/Berlin"><AppThemeProvider><UpdateBudgetScreen initialSeed={seed} actions={actions}/></AppThemeProvider></NextIntlClientProvider>;
   return {seed,actions,receipt,tree};
 }
-async function preview(){await userEvent.click(screen.getByRole('checkbox',{name:'I have checked the complete allocation of the card balance across all months'}));
-  await userEvent.click(screen.getByRole('button',{name:'Preview result'}));await screen.findByRole('button',{name:'Confirm update'});}
+async function preview() {
+  await userEvent.click(screen.getByRole('button', { name: /^Review (update|payment|start of|carry|redistribution)/ }));
+  await screen.findByRole('button', { name: /^(Save balance|Confirm )/ });
+}
 it('HB17-X01 HB17-X02 preview and final submit are separate, exact amounts come from the domain',async()=>{
   const f=setup();render(f.tree);await preview();expect(f.actions.confirm).not.toHaveBeenCalled();
   expect(screen.getByText('Preview — not saved yet')).toBeTruthy();expect(screen.getByText(/Safe daily limit from confirmed data/)).toBeTruthy();
-  await userEvent.click(screen.getByRole('button',{name:'Confirm update'}));await screen.findByText(/Update saved/);expect(f.actions.confirm).toHaveBeenCalledTimes(1);
+  await userEvent.click(screen.getByRole('button', { name: /^(Save balance|Confirm )/ }));
+  await screen.findByText(/Update saved/);
+  expect(f.actions.confirm).toHaveBeenCalledTimes(1);
 });
 it('HB17-X03 an edited amount invalidates the previously reviewed payload',async()=>{
   const f=setup();render(f.tree);await preview();await userEvent.type(screen.getByRole('textbox',{name:'Actual card balance, EUR'}),'1');
-  expect(screen.queryByRole('button',{name:'Confirm update'})).toBeNull();expect(f.actions.confirm).not.toHaveBeenCalled();
+  expect(screen.queryByRole('button', { name: /^(Save balance|Confirm )/ })).toBeNull();
+  expect(f.actions.confirm).not.toHaveBeenCalled();
 });
 it('HB17-X06 HB17-X08 a saved receipt stays success even when the following history read fails',async()=>{
   const f=setup();vi.mocked(f.actions.history).mockRejectedValue(Error('synthetic network failure'));render(f.tree);await preview();
-  await userEvent.dblClick(screen.getByRole('button',{name:'Confirm update'}));await screen.findByText(/Saving is confirmed, but the result/);
+  await userEvent.dblClick(screen.getByRole('button', { name: /^(Save balance|Confirm )/ }));
+  await screen.findByText(/Saving is confirmed, but the result/);
   expect(screen.getByText(/Update saved/)).toBeTruthy();expect(screen.queryByText(/^The save outcome is still unknown/)).toBeNull();expect(f.actions.confirm).toHaveBeenCalledTimes(1);
 });
 it('HB17-X07 HB17-X10 conflict and same-identity refusals retain memory-only input',async()=>{
   const f=setup();vi.mocked(f.actions.confirm).mockResolvedValue({ok:false,code:'SAME_IDENTITY_COMPOUND_NOT_SUPPORTED'});render(f.tree);await preview();
-  await userEvent.click(screen.getByRole('button',{name:'Confirm update'}));await screen.findByText(/The same item cannot/);
+  await userEvent.click(screen.getByRole('button', { name: /^(Save balance|Confirm )/ }));
+  await screen.findByText(/The same item cannot/);
   expect((screen.getByRole('textbox',{name:'Actual card balance, EUR'}) as HTMLInputElement).value).toBe('500.00');expect(document.activeElement?.getAttribute('role')).toBe('alert');
 });
 it('HB17-X11 unknown commit status retains original command and never silently resubmits',async()=>{
   const f=setup();vi.mocked(f.actions.confirm).mockResolvedValueOnce({ok:false,code:'COMMIT_OUTCOME_UNKNOWN'});render(f.tree);await preview();
-  await userEvent.click(screen.getByRole('button',{name:'Confirm update'}));await screen.findByRole('button',{name:'Check save outcome'});
+  await userEvent.click(screen.getByRole('button', { name: /^(Save balance|Confirm )/ }));
+  await screen.findByRole('button', { name: 'Check save outcome' });
   expect(f.actions.confirm).toHaveBeenCalledTimes(1);const original=vi.mocked(f.actions.confirm).mock.calls[0][0] as {requestId:string};
   expect((screen.getByRole('textbox',{name:'Actual card balance, EUR'}) as HTMLInputElement).disabled).toBe(true);
   await userEvent.click(screen.getByRole('button',{name:'Check save outcome'}));await screen.findByText(/Update saved/);
@@ -61,13 +69,14 @@ it('HB17-X11 unknown commit status retains original command and never silently r
 it('HB17-X05 transitions and their consent are never preselected',async()=>{
   const f=setup();render(f.tree);expect(screen.queryByRole('combobox',{name:'Choose action'})).toBeNull();await userEvent.click(screen.getByText('Other explicitly confirmed actions'));expect((screen.getByRole('combobox',{name:'Choose action'}) as HTMLElement).textContent).toContain('Choose explicitly');
   await userEvent.click(screen.getByRole('combobox',{name:'Choose action'}));await userEvent.click(screen.getByRole('option',{name:'Start fresh while retaining obligations and savings'}));
-  expect((screen.getByRole('checkbox',{name:/I confirm clearing past active allocations/}) as HTMLInputElement).checked).toBe(false);
-  expect((screen.getByRole('checkbox',{name:/I confirm the full transfer/}) as HTMLInputElement).checked).toBe(false);
+  expect(screen.queryByRole('checkbox',{name:/I confirm clearing past active allocations/})).toBeNull();
+  expect(screen.queryByRole('checkbox',{name:/I confirm the full transfer/})).toBeNull();
+  expect((screen.getByRole('combobox',{name:'Choose action'}) as HTMLElement).textContent).toContain('Start fresh while retaining obligations and savings');
 });
 it.each(['ru','de','en'] as const)('HB17-X12 HB17-X13 accessible form, buttons and retained state in %s',async locale=>{
   const f=setup(locale);render(f.tree);expect(screen.getByRole('heading',{level:1,name:catalogs[locale].budgetUpdate.title})).toBeTruthy();
   const balance=screen.getByRole('textbox',{name:catalogs[locale].budgetUpdate.balance});expect(balance.getAttribute('inputmode')).toBe('decimal');
-  expect(screen.getByRole('button',{name:catalogs[locale].budgetUpdate.preview})).toBeTruthy();
+  expect(screen.getByRole('button',{name:/Проверить обновление|Prüfung: Kontostand|Review update/})).toBeTruthy();
   await userEvent.click(screen.getByRole('button',{name:catalogs[locale].budgetUpdate.addSaving}));const group=screen.getByRole('group',{name:catalogs[locale].budgetUpdate.saving});
   expect(within(group).getByRole('textbox',{name:catalogs[locale].budgetUpdate.name})).toBeTruthy();
 });
@@ -78,9 +87,11 @@ it('HB17-X12 exact localized input codec rejects ambiguous decimals and never ro
 it('HB17-X03 delayed preview cannot reactivate confirmation after the generation changes',async()=>{
   const f=setup();let resolve!:(value:Awaited<ReturnType<BudgetActions['preview']>>)=>void;
   vi.mocked(f.actions.preview).mockImplementationOnce(()=>new Promise(r=>{resolve=r;}));render(f.tree);
-  await userEvent.click(screen.getByRole('checkbox',{name:/I have checked the complete allocation/}));await userEvent.click(screen.getByRole('button',{name:'Preview result'}));
-  expect(screen.queryByRole('button',{name:'Confirm update'})).toBeNull();await act(async()=>resolve({ok:false,code:'STALE_REVISION'}));
-  expect(screen.queryByRole('button',{name:'Confirm update'})).toBeNull();expect(screen.getByText(catalogs.en.budgetUpdate.errors.stale)).toBeTruthy();
+  await userEvent.click(screen.getByRole('button',{name:/^Review update/}));
+  expect(screen.queryByRole('button', { name: /^(Save balance|Confirm )/ })).toBeNull();
+  await act(async () => resolve({ ok: false, code: 'STALE_REVISION' }));
+  expect(screen.queryByRole('button', { name: /^(Save balance|Confirm )/ })).toBeNull();
+  expect(screen.getByText(catalogs.en.budgetUpdate.errors.stale)).toBeTruthy();
 });
 it('HB17-X04 reuse cannot authorize a payment without a new actual check',()=>{
   const {seed}=setup(),form=initialForm(seed);form.reuse=true;form.vectorConfirmed=true;form.unchangedFunding=true;
@@ -88,14 +99,19 @@ it('HB17-X04 reuse cannot authorize a payment without a new actual check',()=>{
   const command=makeBudgetCommand(seed,form,'en',id());expect(parseBudgetDraft(command.payload)).toMatchObject({ok:false,code:'PAYMENT_CONFIRMATION_REQUIRED'});
 });
 
-it('HB20-UX04 same-day hint focuses explicit consent; stale reload retains B950 allocations and clears consents for review',async()=>{
+it('HB20-UX04 same-day hint passes structural dayPlacement without order checkbox; stale reload retains B950 allocations',async()=>{
   const f=setup(),user=userEvent.setup();f.seed.placement={id:id(),afterPositionId:id()};f.seed.today='2026-11-12';
   render(f.tree);await user.clear(screen.getByRole('textbox',{name:catalogs.en.budgetUpdate.balance}));await user.type(screen.getByRole('textbox',{name:catalogs.en.budgetUpdate.balance}),'950');
-  await user.click(screen.getByRole('button',{name:catalogs.en.budgetUpdate.preview}));
-  expect(await screen.findByText(catalogs.en.budgetUpdate.errors.sameDay)).toBeTruthy();
-  expect(f.actions.preview).not.toHaveBeenCalled();expect(document.activeElement?.getAttribute('name')).toBe('orderAcknowledged');
+  expect(screen.queryByRole('checkbox',{name:catalogs.en.budgetUpdate.orderConsent})).toBeNull();
+  expect(screen.getByText(catalogs.en.budgetUpdate.sameDayHint)).toBeTruthy();
   await user.click(screen.getByRole('button',{name:catalogs.en.budgetUpdate.reloadBase}));
   expect((screen.getByRole('textbox',{name:catalogs.en.budgetUpdate.balance}) as HTMLInputElement).value).toBe('950');
-  expect((screen.getByRole('checkbox',{name:catalogs.en.budgetUpdate.orderConsent}) as HTMLInputElement).checked).toBe(false);
   expect(screen.getByText(catalogs.en.budgetUpdate.sameDayHint)).toBeTruthy();
+  const allocatedFields=screen.getAllByRole('textbox',{name:catalogs.en.budgetUpdate.allocated});
+  await user.clear(allocatedFields[0]);
+  await user.type(allocatedFields[0],'850');
+  await user.click(screen.getByRole('button',{name:/^Review update/}));
+  expect(f.actions.preview).toHaveBeenCalledWith(expect.objectContaining({
+    payload:expect.objectContaining({checkpoint:expect.objectContaining({placement:{expectedOrderingRevisionId:f.seed.placement.id,afterPositionId:f.seed.placement.afterPositionId,beforePositionId:null}})}),
+  }));
 });

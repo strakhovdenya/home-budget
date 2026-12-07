@@ -21,11 +21,8 @@ async function prepareReview(page: Page) {
   // strict if two simultaneously accessible controls actually exist.
   await expect(page.getByRole('textbox', { name: en.budgetUpdate.balance, exact: true })).toBeVisible();
   await hydrated(page.getByRole('textbox', { name: en.budgetUpdate.balance, exact: true }));
-  await page.getByRole('checkbox', { name: en.budgetUpdate.vectorConsent, exact: true }).check();
-  const order = page.getByRole('checkbox', { name: en.budgetUpdate.orderConsent, exact: true });
-  if (await order.count()) await order.check();
-  const action = await capture(page, () => page.getByRole('button', { name: en.budgetUpdate.preview, exact: true }).click());
-  await expect(page.getByRole('button', { name: en.budgetUpdate.confirm, exact: true })).toBeVisible();
+  const action = await capture(page, () => page.locator('main form button[type="submit"]').click());
+  await expect(page.getByRole('button', { name: /^(Save balance|Confirm )/ })).toBeVisible();
   return action;
 }
 function noDisclosure(body: string) {
@@ -86,7 +83,7 @@ test.beforeAll(async ({ browser }) => {
           confirm = actionFrom(route.request()); await route.abort();
         } else await route.continue();
       });
-      await page.getByRole('button', { name: en.budgetUpdate.confirm, exact: true }).click();
+      await page.getByRole('button', { name: /^(Save balance|Confirm )/ }).click();
       await expect(page.getByRole('button', { name: en.budgetUpdate.checkResult, exact: true })).toBeVisible();
       await page.unroute('**/update-budget');
       const status = await capture(page, () => page.getByRole('button', { name: en.budgetUpdate.checkResult, exact: true }).click());
@@ -219,23 +216,26 @@ test('B-12 HBH-006/HBUX-023 foreign owner/account/source/report/request cannot r
 
 test('B-13 HB20-B04 expired session on an already-open financial form reauthorizes preview and confirm', async ({ browser }) => {
   const context = await localContext(browser); await installSession(context); const page = await context.newPage();
-  try { await noWrite('B_OPEN_FORM_EXPIRY', async () => {
-    await prepareReview(page);
-    await installSession(context, { maxAge: -120 });
-    await noWrite('B_EXPIRED_FORM_CONFIRM', async () => {
-      await page.getByRole('button', { name: en.budgetUpdate.confirm, exact: true }).click();
-      await expect(page.getByText(en.budgetUpdate.errors.access, { exact: true })).toBeVisible();
+  try {
+    await noWrite('B_OPEN_FORM_EXPIRY', async () => {
+      await prepareReview(page);
+      await installSession(context, { maxAge: -120 });
+      await noWrite('B_EXPIRED_FORM_CONFIRM', async () => {
+        await page.getByRole('button', { name: /^(Save balance|Confirm )/ }).click();
+        await expect(page.getByText(en.budgetUpdate.errors.access, { exact: true })).toBeVisible();
+      });
+      await installSession(context);
+      await page.reload();
+      await expect(page.getByRole('textbox', { name: en.budgetUpdate.balance, exact: true })).toBeVisible();
+      await installSession(context, { maxAge: -120 });
+      await noWrite('B_EXPIRED_FORM_PREVIEW', async () => {
+        await page.locator('main form button[type="submit"]').click();
+        await expect(page.getByText(en.budgetUpdate.errors.access, { exact: true })).toBeVisible();
+      });
     });
-    await installSession(context); await page.reload();
-    await expect(page.getByRole('textbox', { name: en.budgetUpdate.balance, exact: true })).toBeVisible();
-    await page.getByRole('checkbox', { name: en.budgetUpdate.vectorConsent, exact: true }).check();
-    const order = page.getByRole('checkbox', { name: en.budgetUpdate.orderConsent, exact: true }); if (await order.count()) await order.check();
-    await installSession(context, { maxAge: -120 });
-    await noWrite('B_EXPIRED_FORM_PREVIEW', async () => {
-      await page.getByRole('button', { name: en.budgetUpdate.preview, exact: true }).click();
-      await expect(page.getByText(en.budgetUpdate.errors.access, { exact: true })).toBeVisible();
-    });
-  }); } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 });
 
 test('B-14 Next Origin/Host checks refuse forged captured action requests without writes', async ({ browser }) => {

@@ -22,7 +22,8 @@ export type DashboardView = Readonly<{ kind: DashboardFailure }>
       period: string; asOfDate: string; bank: BankView | null;
       known: readonly Readonly<{ title: string; amount: string; type: 'reserved' | 'savings'; period: string }>[] }>
   | Readonly<{ kind: 'READY'; period: string; mode: 'CURRENT' | 'FUTURE' | 'PAST'; asOfDate: string;
-      bank: BankView; budget: BudgetView; safe: SafeView | null; freshness: Pick<Wire<Freshness>, 'ageDays' | 'showReminder' | 'notices'> }>;
+      bank: BankView; budget: BudgetView; safe: SafeView | null; freshness: Pick<Wire<Freshness>, 'ageDays' | 'showReminder' | 'notices'>;
+      monthStartPending?: boolean }>;
 
 export function parseDashboardQuery(query: Record<string, unknown>) {
   if (Object.keys(query).some(k => k !== 'period')) return { ok: false } as const;
@@ -56,6 +57,33 @@ export function formatMonth(period: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', timeZone: 'Europe/Berlin' }).format(dateObject(`${period}-01`));
 }
 
+function hasUnresolvedPastPeriods(
+  estimate: Wire<Extract<AccountProjection | PeriodProjection, { kind: 'ACCOUNT_ESTIMATE' | 'PERIOD_ESTIMATE' }>>,
+  currentPeriod: string,
+): boolean {
+  let periodRows: readonly { period: unknown; allocated: string }[] = [];
+  if (estimate.kind === 'ACCOUNT_ESTIMATE') {
+    periodRows = estimate.periods;
+  } else if (estimate.liquidity.kind === 'SAFE_ESTIMATE') {
+    periodRows = estimate.liquidity.protectionByPeriod;
+  }
+  const hasPastAllocated = periodRows.some((periodBudget) => {
+    return String(periodBudget.period) < currentPeriod && periodBudget.allocated !== '0';
+  });
+  if (hasPastAllocated) {
+    return true;
+  }
+  const hasPastObligation = estimate.provenance.obligationSources.some((obligation) => {
+    return obligation.status === 'UNPAID' && String(obligation.fundingPeriod) < currentPeriod;
+  });
+  if (hasPastObligation) {
+    return true;
+  }
+  return estimate.provenance.savingSources.some((saving) => {
+    return saving.status === 'ACTIVE' && String(saving.fundingPeriod) < currentPeriod;
+  });
+}
+
 /** Selects display facts only. No financial calculation, identity graph, or historical inference. */
 export function dashboardPresentation(p: Wire<AccountProjection | PeriodProjection>, target: string | null = null): DashboardView {
   const asOfDate = String(p.asOfDate), current = asOfDate.slice(0, 7);
@@ -71,10 +99,20 @@ export function dashboardPresentation(p: Wire<AccountProjection | PeriodProjecti
   if (!budget) return { kind: 'CALCULATION_ERROR' };
   const safe = p.kind === 'ACCOUNT_ESTIMATE' ? p.currentLiquidity : p.liquidity;
   const period = String(budget.period);
-  return { kind: 'READY', period, mode: period === current ? 'CURRENT' : period > current ? 'FUTURE' : 'PAST',
+  let mode: 'CURRENT' | 'FUTURE' | 'PAST' = 'PAST';
+  if (period === current) {
+    mode = 'CURRENT';
+  } else if (period > current) {
+    mode = 'FUTURE';
+  }
+  const monthStartPending = mode === 'CURRENT'
+    ? p.freshness.notices.includes('MONTH_REVIEW_REQUIRED') || hasUnresolvedPastPeriods(p, current)
+    : false;
+  return { kind: 'READY', period, mode,
     asOfDate, bank: { balance: p.bank.balance, observedDate: String(p.bank.observedDate) },
     budget: { period, allocated: budget.allocated, reserved: budget.reserved, savings: budget.savings, free: budget.free, deficit: budget.deficit, ordinary: budget.ordinary },
     safe: safe.kind === 'SAFE_ESTIMATE' ? { safeAvailable: safe.safeAvailable, safeDailyLimit: safe.safeDailyLimit, days: safe.days,
       coverageGroups: safe.coverageGroups, comparisonsAreNonAdditive: safe.comparisonsAreNonAdditive, budgetExplanation: safe.budgetExplanation } : null,
-    freshness: { ageDays: p.freshness.ageDays, showReminder: p.freshness.showReminder, notices: p.freshness.notices } };
+    freshness: { ageDays: p.freshness.ageDays, showReminder: p.freshness.showReminder, notices: p.freshness.notices },
+    monthStartPending };
 }

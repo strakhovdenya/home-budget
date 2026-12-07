@@ -175,14 +175,12 @@ async function writeJourney(page: Page, audit: (stage: string) => Promise<void>)
       await activate(page, group.getByRole('button', { name: update.remove, exact: true }));
       await expect(group).toHaveCount(0);
     }
-    await activate(page, page.getByRole('checkbox', { name: update.vectorConsent, exact: true }), 'Space');
-    const order = page.getByRole('checkbox', { name: update.orderConsent, exact: true });
-    if (await order.count()) await activate(page, order, 'Space');
-    await activate(page, page.getByRole('button', { name: update.preview, exact: true }));
-    await expect(page.getByRole('button', { name: update.confirm, exact: true })).toBeVisible();
+    await activate(page, page.locator('main form button[type="submit"]'));
+    const confirmButton = page.getByRole('button', { name: /^(Сохранить остаток|Сохранить распределение|Подтвердить|Kontostand|Zahlung|Beginn|Übertrag|Aktualisierung|Verteilung|Save balance|Save allocation|Confirm)/ });
+    await expect(confirmButton).toBeVisible();
     await audit('update-review');
   });
-  await commit(page, page.getByRole('button', { name: update.confirm, exact: true }));
+  await commit(page, page.getByRole('button', { name: /^(Сохранить остаток|Сохранить распределение|Подтвердить|Kontostand|Zahlung|Beginn|Übertrag|Aktualisierung|Verteilung|Save balance|Save allocation|Confirm)/ }));
   await expect(page.getByRole('status').filter({ hasText: update.saved })).toBeFocused();
   await audit('update-saved');
 }

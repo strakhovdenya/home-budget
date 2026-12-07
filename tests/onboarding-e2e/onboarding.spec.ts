@@ -86,11 +86,16 @@ scenario('C-03 HB20-A08/A09 existing empty account retains identity name and deb
   const before=await own(),id=before.accounts[0].id,name=before.accounts[0].display_name,debt=JSON.stringify(before.obligation_events);
   await noWrite('C_EMPTY_ACCOUNT_ENTRY',async()=>{await page.goto('/');await expect(page.getByRole('heading',{name:en.firstRun.title,exact:true})).toHaveCount(0);await page.goto('/update-budget');});
   const balance=page.getByRole('textbox',{name:en.budgetUpdate.balance,exact:true});await hydrated(balance);await balance.fill('1000.00');
+  const editAlloc = page.getByRole('button', { name: en.budgetUpdate.editAllocations, exact: true });
+  if (await editAlloc.count()) {
+    await editAlloc.click();
+  }
   const allocated=page.getByRole('textbox',{name:en.budgetUpdate.allocated,exact:true});await allocated.fill('1000.00');
-  await page.getByRole('checkbox',{name:en.budgetUpdate.vectorConsent,exact:true}).check();
-  const order=page.getByRole('checkbox',{name:en.budgetUpdate.orderConsent,exact:true});if(await order.count())await order.check();
-  await page.getByRole('button',{name:en.budgetUpdate.preview,exact:true}).click();await expect(page.getByRole('button',{name:en.budgetUpdate.confirm,exact:true})).toBeVisible();
-  await page.getByRole('button',{name:en.budgetUpdate.confirm,exact:true}).click();await expect(page.getByRole('button',{name:en.budgetUpdate.confirm,exact:true})).toHaveCount(0);
+  await page.locator('main form button[type="submit"]').click();
+  const confirmBtn = page.getByRole('button', { name: /^(Save balance|Confirm )/ });
+  await expect(confirmBtn).toBeVisible();
+  await confirmBtn.click();
+  await expect(confirmBtn).toHaveCount(0);
   const after=await own();expect(after.accounts.length===1&&after.accounts[0].id===id&&after.accounts[0].display_name===name,'C_EMPTY_ACCOUNT_NOT_RECREATED_OR_RENAMED').toBe(true);
   expect(JSON.stringify(after.obligation_events)===debt,'C_FULL_EXISTING_DEBT_PRESERVED').toBe(true);expect(after.balance_checkpoints.length===1&&String(after.balance_checkpoints[0].balance_cents)==='100000','C_EMPTY_REAL_BANK_CONFIRMED').toBe(true);
   await noWrite('C_EMPTY_SAVED_RELOAD',async()=>{await page.goto('/');await saved(page);await metric(page,en.dashboard.free,'€946.00');await page.reload();await saved(page);});
