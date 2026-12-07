@@ -148,17 +148,17 @@ it('HB28-S01 empty account syncs valid balance to current month without extra co
   expect(screen.queryByText(t.autoModePausedInvalid.replace('{month}', 'December 2026'))).toBeNull();
 
   await user.type(balanceInput(), '500');
+  await user.click(screen.getByRole('button', { name: t.editAllocations }));
   expect(allocationInputs()[0].value).toBe('500.00');
   expect(actions.preview).not.toHaveBeenCalled();
   expect(actions.confirm).not.toHaveBeenCalled();
 
-  await user.click(screen.getByRole('checkbox', { name: t.vectorConsent }));
-  await user.click(screen.getByRole('button', { name: t.preview }));
-  await screen.findByRole('button', { name: t.confirm });
+  await user.click(screen.getByRole('button', { name: /^Review update/ }));
+  await screen.findByRole('button', { name: /^Save balance/ });
   expect(actions.preview).toHaveBeenCalledTimes(1);
   expect(actions.confirm).not.toHaveBeenCalled();
 
-  await user.click(screen.getByRole('button', { name: t.confirm }));
+  await user.click(screen.getByRole('button', { name: /^Save balance/ }));
   await screen.findByText(t.saved);
   expect(actions.confirm).toHaveBeenCalledTimes(1);
 });
@@ -174,6 +174,8 @@ it.each(['ru', 'de', 'en'] as const)('HB28-S02 changed, explicit zero, and equal
   });
   const { actions, t, user } = renderScreen(ctx, locale);
 
+  await user.click(screen.getByRole('button', { name: t.editAllocations }));
+
   await user.clear(balanceInput());
   await user.type(balanceInput(), locale === 'en' ? '420.50' : '420,50');
   expect(allocationInputs()[0].value).toBe('420.50');
@@ -186,9 +188,8 @@ it.each(['ru', 'de', 'en'] as const)('HB28-S02 changed, explicit zero, and equal
   await user.type(balanceInput(), '500.00');
   expect(allocationInputs()[0].value).toBe('500.00');
 
-  await user.click(screen.getByRole('checkbox', { name: t.vectorConsent }));
-  await user.click(screen.getByRole('button', { name: t.preview }));
-  await screen.findByRole('button', { name: t.confirm });
+  await user.click(screen.getByRole('button', { name: /Проверить обновление|Prüfung: Kontostand|Review update/ }));
+  await screen.findByRole('button', { name: /Сохранить остаток|Kontostand .* speichern|Save balance/ });
 
   const command = vi.mocked(actions.preview).mock.calls[0][0] as {
     payload: { checkpoint: { balanceCents: string; observedDate: string } | null; allocationChange: unknown };
@@ -205,9 +206,10 @@ it('HB28-S03 past zero rows remain untouched while current month auto-syncs', as
     allocations: { '2026-11': '0', '2026-12': '80000' },
     obligations: [createObligation('20000', '2026-12')],
   });
-  const { seed, user } = renderScreen(ctx);
+  const { seed, t, user } = renderScreen(ctx);
 
   expect(isAutoEligibleSeed(seed)).toBe(true);
+  await user.click(screen.getByRole('button', { name: t.editAllocations }));
   expect(periodInputs().map((input) => input.value)).toEqual(['2026-11', '2026-12']);
 
   await user.clear(balanceInput());
@@ -225,6 +227,7 @@ it('HB28-S04 invalid, incomplete, or negative balance clears current month, focu
   });
   const { actions, t, user } = renderScreen(ctx);
 
+  await user.click(screen.getByRole('button', { name: t.editAllocations }));
   for (const invalid of ['', '12.', '-10', '1,000', 'abc']) {
     await user.clear(balanceInput());
     if (invalid) {
@@ -235,7 +238,7 @@ it('HB28-S04 invalid, incomplete, or negative balance clears current month, focu
     expect(allocationInputs()[1].value).toBe('');
   }
 
-  await user.click(screen.getByRole('button', { name: t.preview }));
+  await user.click(screen.getByRole('button', { name: /^Review update/ }));
   expect(actions.preview).not.toHaveBeenCalled();
   expect(document.activeElement).toBe(balanceInput());
 
@@ -256,6 +259,7 @@ it('HB28-S05 focus/click/hover/selection keep auto-fill; manual edits lock draft
 
   // Non-destructive focus, click, hover, and text selection must NOT disable auto-fill
   const focusOnly = renderScreen(ctx);
+  await focusOnly.user.click(screen.getByRole('button', { name: focusOnly.t.editAllocations }));
   await focusOnly.user.hover(allocationInputs()[0]);
   await focusOnly.user.click(allocationInputs()[0]);
   allocationInputs()[0].setSelectionRange(0, 3);
@@ -268,30 +272,31 @@ it('HB28-S05 focus/click/hover/selection keep auto-fill; manual edits lock draft
 
   // Branch (a): edit allocation amount -> gap €200.00 when balance becomes 600.00
   const branchA = renderScreen(ctx);
+  await branchA.user.click(screen.getByRole('button', { name: branchA.t.editAllocations }));
   await branchA.user.clear(allocationInputs()[0]);
   await branchA.user.type(allocationInputs()[0], '400.00');
   await branchA.user.clear(balanceInput());
   await branchA.user.type(balanceInput(), '600.00');
   expect(allocationInputs()[0].value).toBe('400.00');
-  await branchA.user.click(screen.getByRole('checkbox', { name: branchA.t.vectorConsent }));
-  await branchA.user.click(screen.getByRole('button', { name: branchA.t.preview }));
+  await branchA.user.click(screen.getByRole('button', { name: /^Review update/ }));
   expect((await screen.findByRole('alert')).textContent).toContain('€200.00');
   expect(document.activeElement).toBe(allocationInputs()[0]);
   cleanup();
 
   // Branch (b): edit period -> gap €100.00 when balance becomes 600.00
   const branchB = renderScreen(ctx);
+  await branchB.user.click(screen.getByRole('button', { name: branchB.t.editAllocations }));
   fireEvent.change(periodInputs()[0], { target: { value: '2027-01' } });
   await branchB.user.clear(balanceInput());
   await branchB.user.type(balanceInput(), '600.00');
   expect(allocationInputs()[0].value).toBe('500.00');
-  await branchB.user.click(screen.getByRole('checkbox', { name: branchB.t.vectorConsent }));
-  await branchB.user.click(screen.getByRole('button', { name: branchB.t.preview }));
+  await branchB.user.click(screen.getByRole('button', { name: /^Review update/ }));
   expect((await screen.findByRole('alert')).textContent).toContain('€100.00');
   cleanup();
 
   // Branch (c): addMonth / remove locks manual permanently in draft
   const branchC = renderScreen(ctx);
+  await branchC.user.click(screen.getByRole('button', { name: branchC.t.editAllocations }));
   await branchC.user.click(screen.getByRole('button', { name: branchC.t.addMonth }));
   fireEvent.change(periodInputs()[1], { target: { value: '2027-01' } });
   await branchC.user.type(allocationInputs()[1], '100.00');
@@ -302,6 +307,7 @@ it('HB28-S05 focus/click/hover/selection keep auto-fill; manual edits lock draft
 
   // Branch (d): reuse and CARRY/DEFER pause temporarily, and returning to eligible ordinary mode restores sync immediately (M2)
   const branchD = renderScreen(ctx);
+  await branchD.user.click(screen.getByRole('button', { name: branchD.t.editAllocations }));
   await branchD.user.click(screen.getByRole('button', { name: branchD.t.otherActions }));
   await branchD.user.click(screen.getByRole('combobox', { name: branchD.t.mode }));
   await branchD.user.click(screen.getByRole('option', { name: branchD.t.modeLabel.CARRY }));
@@ -339,6 +345,8 @@ it('HB28-S06 parseBerlinDate pauses temporarily on invalid/future/out-of-month d
   });
   const { actions, t, user } = renderScreen(ctx);
 
+  await user.click(screen.getByRole('button', { name: t.editAllocations }));
+
   // Same-month date preserves auto
   fireEvent.change(observedDateInput(), { target: { value: '2026-12-04' } });
   await user.clear(balanceInput());
@@ -352,7 +360,7 @@ it('HB28-S06 parseBerlinDate pauses temporarily on invalid/future/out-of-month d
   expect(allocationInputs()[0].value).toBe('510.00');
 
   fireEvent.change(observedDateInput(), { target: { value: '2026-12-15' } });
-  await user.click(screen.getByRole('button', { name: t.preview }));
+  await user.click(screen.getByRole('button', { name: /^Review update/ }));
   expect(actions.preview).not.toHaveBeenCalled();
 
   // Restoring valid current-month date resumes auto-sync
@@ -386,11 +394,12 @@ it('HB28-S07 unified FRESH_START follows balance when unedited, protects future/
   expect(allocationInputs().map((i) => i.value)).toEqual(['400.00', '500.00', '100.00']);
 
   await flowA.user.click(screen.getByRole('button', { name: flowA.t.startFresh }));
+  await flowA.user.click(screen.getByRole('button', { name: flowA.t.editAllocations }));
   expect(periodInputs().map((i) => i.value)).toEqual(['2026-11', '2026-12', '2027-01']);
   expect(allocationInputs().map((i) => i.value)).toEqual(['0.00', '700.00', '100.00']);
-  expect((screen.getByRole('checkbox', { name: flowA.t.vectorConsent }) as HTMLInputElement).checked).toBe(false);
-  expect((screen.getByRole('checkbox', { name: flowA.t.fundingConsent }) as HTMLInputElement).checked).toBe(false);
-  expect((screen.getByRole('checkbox', { name: flowA.t.nonCarryConsent }) as HTMLInputElement).checked).toBe(false);
+  expect(screen.queryByRole('checkbox', { name: flowA.t.vectorConsent })).toBeNull();
+  expect(screen.queryByRole('checkbox', { name: flowA.t.fundingConsent })).toBeNull();
+  expect(screen.queryByRole('checkbox', { name: flowA.t.nonCarryConsent })).toBeNull();
   expect(screen.queryByRole('button', { name: /apply/i })).toBeNull();
 
   // Changing B continues updating current = B - future automatically
@@ -401,7 +410,7 @@ it('HB28-S07 unified FRESH_START follows balance when unedited, protects future/
   // B < futureSum clears current month safely without negative or future overwrite, then resumes on valid B
   await flowA.user.clear(balanceInput());
   await flowA.user.type(balanceInput(), '50.00');
-  expect(screen.getByText(/100\.00/)).toBeTruthy();
+  expect(screen.getByText(/retained future allocations.*€100\.00/)).toBeTruthy();
   expect(allocationInputs().map((i) => i.value)).toEqual(['0.00', '', '100.00']);
   expect(computeFreshStartSuggestion(flowA.seed, { ...initialForm(flowA.seed), balance: '50.00' }, 'en')).toEqual({
     kind: 'INSUFFICIENT_FOR_FUTURE',
@@ -480,6 +489,7 @@ it('HB28-S08 clean reopen re-enables auto-fill, reloadBase keeps draft and block
   // Component reload flow preserves user input and stops auto-overwrite
   const load = vi.fn(async () => ({ ok: true as const, value: wire(decSeed) }));
   const screenRun = renderScreen(novCtx, 'en', { load });
+  await screenRun.user.click(screen.getByRole('button', { name: screenRun.t.editAllocations }));
   await screenRun.user.clear(balanceInput());
   await screenRun.user.type(balanceInput(), '620.00');
   expect(allocationInputs()[0].value).toBe('620.00');
@@ -496,17 +506,18 @@ it('HB28-S08 clean reopen re-enables auto-fill, reloadBase keeps draft and block
 
   // Clean reopen after finishing a draft re-evaluates auto-fill eligibility
   const cleanReopen = renderScreen(novCtx, 'en');
+  await cleanReopen.user.click(screen.getByRole('button', { name: cleanReopen.t.editAllocations }));
   await cleanReopen.user.clear(allocationInputs()[0]);
   await cleanReopen.user.type(allocationInputs()[0], '450.00');
   await cleanReopen.user.clear(balanceInput());
   await cleanReopen.user.type(balanceInput(), '450.00');
-  await cleanReopen.user.click(screen.getByRole('checkbox', { name: cleanReopen.t.vectorConsent }));
-  await cleanReopen.user.click(screen.getByRole('button', { name: cleanReopen.t.preview }));
-  await cleanReopen.user.click(await screen.findByRole('button', { name: cleanReopen.t.confirm }));
+  await cleanReopen.user.click(screen.getByRole('button', { name: /^Review update/ }));
+  await cleanReopen.user.click(await screen.findByRole('button', { name: /^Save balance/ }));
   await screen.findByText(cleanReopen.t.saved);
   cleanup();
 
   const nextClean = renderScreen(novCtx, 'en');
+  await nextClean.user.click(screen.getByRole('button', { name: nextClean.t.editAllocations }));
   await nextClean.user.clear(balanceInput());
   await nextClean.user.type(balanceInput(), '540.00');
   expect(allocationInputs()[0].value).toBe('540.00');

@@ -1,4 +1,4 @@
-import {test,expect,contextFor,own,foreign,clock,day,database,census,noWrite,open,vector,consent,edit,transition,preview,commit,replay,assertState,same,invoke,argsOf,resultOf,u,actionFrom,type Action} from '../e2e/support/finance-proof';
+import {test,expect,contextFor,own,foreign,clock,day,database,census,noWrite,open,vector,consent,edit,transition,preview,previewButton,confirmButton,commit,replay,assertState,same,invoke,argsOf,resultOf,u,actionFrom,type Action} from '../e2e/support/finance-proof';
 import type {Page,BrowserContext} from '@playwright/test';
 function scenario(name:string,run:(page:Page,context:BrowserContext)=>Promise<void>){test(name,async({browser})=>{
  const before=JSON.parse(await census()) as Record<string,string>,retained=await foreign(),today=(await clock()).today,ctx=await contextFor(browser),page=await ctx.newPage(),errors:string[]=[];
@@ -17,9 +17,19 @@ function scenario(name:string,run:(page:Page,context:BrowserContext)=>Promise<vo
 });}
 async function routine(page:Page,b:string,a:Record<string,string>,date?:string){await open(page);await vector(page,b,a,date);await consent(page);}
 async function finish(page:Page,technical=false){await preview(page,technical);return commit(page);}
-async function denied(page:Page,label:string,code?:string){await noWrite(label,async()=>{
- const pending=page.waitForResponse(r=>r.request().method()==='POST'&&!!r.request().headers()['next-action']);await page.getByRole('button',{name:u.preview,exact:true}).click();const r=await pending;await r.finished();const value=resultOf(await r.text());expect(value?.ok===false,'D_REFUSED').toBe(true);if(code)expect(value?.code===code,'D_TYPED_REFUSAL').toBe(true);
-});}
+async function denied(page: Page, label: string, code?: string) {
+ await noWrite(label, async () => {
+  const pending = page.waitForResponse((r) => r.request().method() === 'POST' && !!r.request().headers()['next-action']);
+  await previewButton(page).click();
+  const r = await pending;
+  await r.finished();
+  const value = resultOf(await r.text());
+  expect(value?.ok === false, 'D_REFUSED').toBe(true);
+  if (code) {
+   expect(value?.code === code, 'D_TYPED_REFUSAL').toBe(true);
+  }
+ });
+}
 scenario('D-00 BR-02 HBUX-024 UNKNOWN existing empty account then confirmed known zero',async page=>{
  const d=await day(),before=await own();await noWrite('D_UNKNOWN_ENTRY',async()=>{await page.goto('/');await expect(page.locator('#safe-heading:visible')).toHaveCount(0);expect(before.balance_checkpoints.length===0&&before.allocation_revisions.length===0,'D_UNKNOWN_NOT_ZERO').toBe(true);});
  await routine(page,'0',{[d.p]:'0'});await preview(page);expect((await own()).balance_checkpoints.length===0,'D_NOT_COMMITTED').toBe(true);const saved=await commit(page);await assertState(page,{B:'0',A:{[d.p]:'0'}});await replay(page,saved);same((await own()).accounts[0].id,before.accounts[0].id,'D_EXISTING_ACCOUNT_RETAINED');
@@ -36,7 +46,10 @@ scenario('D-02 F-001/F-017 actual bank partial then full payment never double de
 });
 scenario('D-03 F-002 HBUX-020 unchanged paid requires warning and affirmation',async page=>{
  const d=await day();await routine(page,'50000',{[d.p]:'50000'});await edit(page,'OBLIGATION','PARTIAL_SETTLEMENT','D retained obligation','5400');
- await noWrite('D_UNAFFIRMED_PAYMENT',async()=>{await page.getByRole('button',{name:u.preview,exact:true}).click();await expect(page.locator('#budget-update-error')).toContainText(u.errors.payment);});
+ await noWrite('D_UNAFFIRMED_PAYMENT', async () => {
+  await previewButton(page).click();
+  await expect(page.locator('#budget-update-error')).toContainText(u.errors.payment);
+ });
  await consent(page,true,true);await finish(page);await assertState(page,{B:'50000',A:{[d.p]:'50000'},R:{[d.p]:'14600'}});
  const rows=await own();expect(rows.audit_events.some(a=>JSON.stringify(a.before_after).includes('"unchangedBalanceAcknowledged":true')),'D_RECORDED_UNCHANGED_AFFIRMATION').toBe(true);
 });
@@ -68,7 +81,12 @@ for(const reuse of [false,true])scenario((reuse?'D-08b':'D-08a')+' HBUX-011/012 
  const audits=state.rows.audit_events.filter(a=>(a.before_after as {entity:{type:string}}).entity.type==='FUNDING_TRANSFER');expect(audits.length===2,'D_O_S_FUNDING_EVIDENCE_ONCE').toBe(true);await replay(page,saved);
 });
 scenario('D-09 HBUX-013/015 DEFER is explicit and leaves old funding in place',async page=>{
- const d=await day(),before=await own();await routine(page,'80000',{[d.m]:'40000',[d.p]:'40000'});await noWrite('D_NO_SILENT_DISPOSITION',async()=>{await page.getByRole('button',{name:u.preview,exact:true}).click();await expect(page.locator('#budget-update-error')).toContainText(u.chooseTransition);});
+ const d = await day(), before = await own();
+ await routine(page, '80000', { [d.m]: '40000', [d.p]: '40000' });
+ await noWrite('D_NO_SILENT_DISPOSITION', async () => {
+  await previewButton(page).click();
+  await expect(page.locator('#budget-update-error')).toContainText(u.chooseTransition);
+ });
  await transition(page,'DEFER');await consent(page);await finish(page,true);const state=await assertState(page,{B:'80000',A:{[d.m]:'40000',[d.p]:'40000'},R:{[d.m]:'20000'},S:{[d.m]:'15000'}});
  same(state.rows.obligation_events,before.obligation_events,'D_DEFER_O_UNCHANGED');same(state.rows.savings_events,before.savings_events,'D_DEFER_S_UNCHANGED');expect((JSON.parse(JSON.parse(await census()).transition_decisions) as unknown[]).length===1,'D_EXPLICIT_DEFER_DECISION').toBe(true);
 });
@@ -79,7 +97,16 @@ scenario('D-10 HBUX-008/009/010 same moving identity refuses disjoint atomic com
 });
 scenario('D-11 HBUX-023 stale confirmed revision refuses and original receipt remains idempotent',async(page,ctx)=>{
  const d=await day();await routine(page,'90000',{[d.p]:'90000'});await preview(page);const other=await ctx.newPage();await routine(other,'80000',{[d.p]:'80000'});await preview(other);const saved=await commit(page);
- await noWrite('D_STALE_NO_WRITE',async()=>{const pending=other.waitForResponse(r=>r.request().method()==='POST'&&!!r.request().headers()['next-action']);await other.getByRole('button',{name:u.confirm,exact:true}).click();const response=await pending;await response.finished();expect(resultOf(await response.text())?.code==='STALE_REVISION','D_STALE_REVISION').toBe(true);});await replay(page,saved);await assertState(page,{B:'90000',A:{[d.p]:'90000'}});await other.close();
+ await noWrite('D_STALE_NO_WRITE', async () => {
+  const pending = other.waitForResponse((r) => r.request().method() === 'POST' && !!r.request().headers()['next-action']);
+  await confirmButton(other).click();
+  const response = await pending;
+  await response.finished();
+  expect(resultOf(await response.text())?.code === 'STALE_REVISION', 'D_STALE_REVISION').toBe(true);
+ });
+ await replay(page, saved);
+ await assertState(page, { B: '90000', A: { [d.p]: '90000' } });
+ await other.close();
 });
 scenario('D-12 F-010 HBUX-034/035 backdated H/K receipt differs from current bank',async page=>{
  const d=await day(),before=await own(),K=String(before.accounts[0].recorded_seq),H=d.m+'-07';await routine(page,'48000',{[d.p]:'48000'},H);const saved=await finish(page);expect((saved.review as {financial:{bank:{balanceCents:string;observedDate:string}}}).financial.bank.balanceCents==='48000','D_SAVED_HISTORICAL_BANK').toBe(true);await assertState(page,{B:'45000',A:{[d.p]:'45000'}});
@@ -97,7 +124,9 @@ scenario('D-14 F-005 HBUX-024 negative allocation future observation malformed i
  await noWrite('D_WRITABLE_RUNTIME_ANONYMOUS_CONFIRM_DENIED',async()=>{
   let packet:Action|undefined;
   await page.route('**/update-budget',async route=>{if(route.request().method()==='POST'&&route.request().headers()['next-action']){packet=actionFrom(route.request());await route.abort();}else await route.continue();});
-  await page.getByRole('button',{name:u.confirm,exact:true}).click();await expect(page.getByRole('button',{name:u.checkResult,exact:true})).toBeVisible();await page.unroute('**/update-budget');
+  await confirmButton(page).click();
+  await expect(page.getByRole('button', { name: u.checkResult, exact: true })).toBeVisible();
+  await page.unroute('**/update-budget');
   expect(!!packet,'D_REAL_UNSENT_CONFIRM_PACKET').toBe(true);const cookies=await ctx.cookies();await ctx.clearCookies();
   try{const r=resultOf((await invoke(page,packet!)).body);expect(r?.ok===false&&['FORBIDDEN','UNAUTHORIZED'].includes(String(r.code)),'D_AUTH_BEFORE_WRITABLE_COMMIT').toBe(true);}finally{await ctx.addCookies(cookies);}
  });

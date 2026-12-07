@@ -227,6 +227,13 @@ export function ManagementScreen({
     }
     latestLoadedRef.current = next;
     setData(next);
+    if (kind === 'OBLIGATION' && typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('home-budget:management-revision', {
+          detail: { scopeKey: next.scopeKey, revision: next.revision },
+        }),
+      );
+    }
     return next.knowledgeCut !== previous.knowledgeCut || next.revision !== previous.revision;
   }
 
@@ -937,7 +944,16 @@ export function ManagementScreen({
       const showCancelledHistorical = isPositiveCents(summary.cancelledUnpaid);
 
       return (
-        <Stack direction="row" sx={{ flexWrap: 'wrap', columnGap: 2, rowGap: 0.5, alignItems: 'baseline' }}>
+        <Stack
+          direction="row"
+          sx={{
+            flexWrap: 'wrap',
+            columnGap: { xs: 1.5, sm: 2 },
+            rowGap: { xs: 0.25, sm: 0.5 },
+            alignItems: 'baseline',
+            '& .MuiTypography-root': { fontSize: { xs: '0.8125rem', sm: '0.875rem' } },
+          }}
+        >
           <Typography variant="body2" sx={{ fontWeight: 600, ...numericSx }}>
             {shownLabel}
           </Typography>
@@ -978,13 +994,25 @@ export function ManagementScreen({
     );
   }
 
+  const compactObligations = kind === 'OBLIGATION';
+  const compactAlertSx = compactObligations
+    ? {
+        py: 0.25,
+        px: 1,
+        fontSize: '0.8125rem',
+        lineHeight: 1.3,
+        '& .MuiAlert-icon': { py: 0.25, mr: 0.75, fontSize: 18 },
+        '& .MuiAlert-message': { py: 0.25 },
+      }
+    : undefined;
+
   if (accessLost) {
     return <Alert severity="error">{u('errors.access')}</Alert>;
   }
 
   return (
     <Stack
-      spacing={1}
+      spacing={compactObligations ? { xs: 0.5, sm: 1 } : 1}
       sx={{
         minWidth: 0,
         '& .MuiButton-root': { minHeight: 44, whiteSpace: 'normal' },
@@ -999,7 +1027,18 @@ export function ManagementScreen({
         <Typography component="h1" variant="h1">
           {t(kind === 'OBLIGATION' ? 'obligations' : 'savings')}
         </Typography>
-        <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
+        <Stack
+          direction="row"
+          sx={{
+            flexWrap: 'wrap',
+            gap: { xs: 0.75, sm: 1 },
+            '& .MuiButton-root': {
+              minWidth: 0,
+              px: { xs: 1, sm: 2 },
+              fontSize: { xs: '0.8125rem', sm: '0.875rem' },
+            },
+          }}
+        >
           <Button
             variant="contained"
             onClick={() => launch({ kind, identityId: null, revisionId: null, action: 'CREATE' })}
@@ -1009,15 +1048,26 @@ export function ManagementScreen({
           <Button variant="outlined" disabled={pending} onClick={() => void refresh()}>
             {t('refresh')}
           </Button>
+          {kind === 'OBLIGATION' ? (
+            <Button variant="outlined" href="#monthly-offers">
+              {t('monthlyOffersAnchor')}
+            </Button>
+          ) : null}
         </Stack>
       </Stack>
 
       {ready ? (
-        <Paper variant="outlined" sx={{ p: { xs: 1, sm: 1.5 } }}>
-          <Stack spacing={0.5}>
+        <Paper variant="outlined" sx={{ p: { xs: compactObligations ? 0.75 : 1, sm: 1.5 } }}>
+          <Stack spacing={compactObligations ? 0.25 : 0.5}>
             <Stack
-              direction={{ xs: 'column', md: 'row' }}
-              sx={{ flexWrap: 'wrap', columnGap: 3, rowGap: 0.25, alignItems: { md: 'baseline' } }}
+              direction={{ xs: compactObligations ? 'row' : 'column', md: 'row' }}
+              sx={{
+                flexWrap: 'wrap',
+                columnGap: { xs: compactObligations ? 1.5 : 3, md: 3 },
+                rowGap: 0.25,
+                alignItems: { md: 'baseline' },
+                ...(compactObligations ? { '& .MuiTypography-root': { fontSize: { xs: '0.8125rem', sm: '0.875rem' } } } : {}),
+              }}
             >
               <Typography variant="body2" sx={numericSx}>
                 {d('bank')}: {formatAmount(ready.bank.balance)}
@@ -1030,11 +1080,11 @@ export function ManagementScreen({
               </Typography>
             </Stack>
             {ready.freshness.ageDays > 0 ? (
-              <Typography variant="body2">{t('oldData')}</Typography>
+              <Typography variant="body2" sx={compactObligations ? { fontSize: '0.8125rem' } : undefined}>{t('oldData')}</Typography>
             ) : null}
-            {ready.freshness.showReminder ? <Alert severity="info">{t('reminder')}</Alert> : null}
+            {ready.freshness.showReminder ? <Alert severity="info" sx={compactAlertSx}>{t('reminder')}</Alert> : null}
             {ready.currentLiquidity.coverageGroups.map((group, index) => (
-              <Alert severity="warning" key={index}>
+              <Alert severity="warning" key={index} sx={compactAlertSx}>
                 {t('shortage')}: {formatAmount(group.amount)} ·{' '}
                 {group.meanings.map(key => d(`meaning.${key}`)).join(' · ')}
               </Alert>
@@ -1077,7 +1127,7 @@ export function ManagementScreen({
           ) : null}
         </Stack>
       ) : (
-        <Stack spacing={1}>
+        <Stack spacing={compactObligations ? 0.5 : 1}>
           {renderSearchField(true)}
           <Button
             variant="outlined"
@@ -1085,7 +1135,13 @@ export function ManagementScreen({
             aria-expanded={filtersOpen}
             aria-controls={filtersPanelId}
             onClick={() => setFiltersOpen(open => !open)}
-            sx={{ justifyContent: 'space-between', textAlign: 'left', px: 1.5 }}
+            sx={{
+              justifyContent: 'space-between',
+              textAlign: 'left',
+              px: compactObligations ? 1 : 1.5,
+              py: compactObligations ? 0.5 : undefined,
+              fontSize: compactObligations ? '0.8125rem' : undefined,
+            }}
           >
             <Box component="span" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
               {t('filtersAndSort')}: {buildFilterScopeText()}
@@ -1227,7 +1283,7 @@ export function ManagementScreen({
           </Table>
         </TableContainer>
       ) : (
-        <Stack component="ul" spacing={1} sx={{ listStyle: 'none', m: 0, p: 0 }}>
+        <Stack component="ul" spacing={compactObligations ? 0.5 : 1} sx={{ listStyle: 'none', m: 0, p: 0 }}>
           {displayed.map((item, index) => {
             const isExpanded = expandedItem?.identityId === item.identityId;
             const panelId = `${baseRowId}-panel-${index}`;
@@ -1244,7 +1300,7 @@ export function ManagementScreen({
                     position: 'relative',
                     width: '100%',
                     textAlign: 'left',
-                    p: 1.25,
+                    p: compactObligations ? { xs: 0.75, sm: 1.25 } : 1.25,
                     minHeight: 44,
                     display: 'flex',
                     alignItems: 'flex-start',

@@ -11,12 +11,20 @@ export async function open(page:Page){await page.goto('/update-budget');await hy
 export async function vector(page:Page,balance:string,amounts:Record<string,string>,date?:string){
  await page.getByRole('textbox',{name:u.balance,exact:true}).fill(euros(balance).replace(/[^0-9.-]/g,''));
  if(date)await page.locator('input[name="observedDate"]:visible').fill(date);
+ const editBtn=page.getByRole('button',{name:u.editAllocations,exact:true});
+ if (await editBtn.count()) {
+  await editBtn.click();
+ }
  const entries=Object.entries(amounts);let count=await page.locator('input[name^="allocation-"]:visible').count();
  while(count<entries.length){await page.getByRole('button',{name:u.addMonth,exact:true}).click();count++;}
  while(count>entries.length){const last=page.locator('input[name^="allocation-"]:visible').last().locator('..').locator('..').locator('..');await last.getByRole('button',{name:u.remove,exact:true}).click();count--;}
  for(let i=0;i<entries.length;i++){await page.locator('input[name="period-'+i+'"]:visible').fill(entries[i][0]);await page.locator('input[name="allocation-'+i+'"]:visible').fill(euros(entries[i][1]).replace(/[^0-9.-]/g,''));}
 }
-export async function consent(page:Page,payment=false,ack=false){await page.getByRole('checkbox',{name:u.vectorConsent,exact:true}).check();const order=page.getByRole('checkbox',{name:u.orderConsent,exact:true});if(await order.count())await order.check();if(payment)await page.getByRole('checkbox',{name:u.bankConsent,exact:true}).check();if(ack)await page.getByRole('checkbox',{name:u.unchangedConsent,exact:true}).check();}
+export async function consent(_page: Page, payment = false, ack = false) {
+ if (payment && ack) {
+  await _page.locator('input[name="unchangedAcknowledged"]').check();
+ }
+}
 export async function edit(page:Page,kind:'OBLIGATION'|'SAVING',action:string,title?:string,amount?:string){
  await page.getByRole('button',{name:kind==='OBLIGATION'?u.addObligation:u.addSaving,exact:true}).click();
  const field=page.getByRole('group',{name:kind==='OBLIGATION'?u.obligation:u.saving,exact:true}).last();
@@ -28,14 +36,31 @@ export async function transition(page:Page,mode:'FRESH_START'|'CARRY'|'DEFER',re
  if(mode==='FRESH_START')await page.getByRole('button',{name:u.startFresh,exact:true}).click();
  else{await page.getByRole('button',{name:u.otherActions,exact:true}).click();await select(page,page.getByRole('combobox',{name:u.mode,exact:true}),u.modeLabel[mode]);}
  if(source)await page.getByLabel(u.source,{exact:true}).filter({visible:true}).fill(source);
- if(reuse)await page.getByRole('checkbox',{name:u.reuse,exact:true}).check();
- if(mode!=='DEFER')await page.getByRole('checkbox',{name:u.fundingConsent,exact:true}).check();
- if(mode==='FRESH_START'){await page.getByRole('checkbox',{name:u.nonCarryConsent,exact:true}).check();await page.getByRole('checkbox',{name:u.futureConsent,exact:true}).check();}
+ if (reuse) {
+  if (mode === 'FRESH_START') {
+   await page.getByRole('button', { name: u.otherActions, exact: true }).click();
+  }
+  await page.getByRole('checkbox', { name: u.reuse, exact: true }).check();
+ }
+ if (mode === 'FRESH_START') {
+  const futureBox = page.locator('input[name="futureConfirmed"]');
+  if (await futureBox.count()) {
+   await futureBox.check();
+  }
+ }
 }
-export async function preview(page:Page,technicalProposal=false){
- const before=JSON.parse(await census()) as Record<string,string>;
- const pending=page.waitForResponse(r=>r.request().method()==='POST'&&!!r.request().headers()['next-action']);
- await page.getByRole('button',{name:u.preview,exact:true}).click();const response=await pending;await response.finished();
+export function previewButton(page: Page) {
+ return page.locator('main form button[type="submit"]');
+}
+export function confirmButton(page: Page) {
+ return page.getByRole('button', { name: /^(Save balance|Confirm payment|Confirm start of|Confirm carry|Confirm update without carry|Save allocation)/ });
+}
+export async function preview(page: Page, technicalProposal = false) {
+ const before = JSON.parse(await census()) as Record<string, string>;
+ const pending = page.waitForResponse((r) => r.request().method() === 'POST' && !!r.request().headers()['next-action']);
+ await previewButton(page).click();
+ const response = await pending;
+ await response.finished();
  const result=resultOf(await response.text());expect(result?.ok===true,'D_REAL_PREVIEW_SUCCEEDED').toBe(true);const after=JSON.parse(await census()) as Record<string,string>;
  for(const table of Object.keys(before))if(!technicalProposal||!['transfer_proposals','budget_periods'].includes(table))expect(after[table]===before[table],'D_PREVIEW_NO_FINANCIAL_WRITE_'+table).toBe(true);
  if(technicalProposal){
@@ -49,12 +74,19 @@ export async function preview(page:Page,technicalProposal=false){
    else{const proposal=(result!.value as {payload:{proposalId:string}}).payload.proposalId;expect(added.length===1&&added[0].id===proposal,'D_ONE_ACTUAL_REVIEW_PROPOSAL').toBe(true);}
   }
  }
- await expect(page.getByRole('button',{name:u.confirm,exact:true})).toBeVisible();return{action:actionFrom(response.request()),value:result!.value as Record<string,unknown>};
+ await expect(confirmButton(page)).toBeVisible();
+ return { action: actionFrom(response.request()), value: result!.value as Record<string, unknown> };
 }
-export async function commit(page:Page){
- const before=await own(),pending=page.waitForResponse(r=>r.request().method()==='POST'&&!!r.request().headers()['next-action']);
- await page.getByRole('button',{name:u.confirm,exact:true}).click();const response=await pending;await response.finished();const result=resultOf(await response.text());expect(result?.ok===true,'D_REAL_CONFIRM_SUCCEEDED').toBe(true);
- await expect(page.getByRole('button',{name:u.confirm,exact:true})).toHaveCount(0);await expect(page.getByRole('status').filter({hasText:u.saved})).toContainText(u.saved);
+export async function commit(page: Page) {
+ const before = await own();
+ const pending = page.waitForResponse((r) => r.request().method() === 'POST' && !!r.request().headers()['next-action']);
+ await confirmButton(page).click();
+ const response = await pending;
+ await response.finished();
+ const result = resultOf(await response.text());
+ expect(result?.ok === true, 'D_REAL_CONFIRM_SUCCEEDED').toBe(true);
+ await expect(confirmButton(page)).toHaveCount(0);
+ await expect(page.getByRole('status').filter({ hasText: u.saved })).toContainText(u.saved);
  const action=actionFrom(response.request()),command=argsOf(action)[0] as Record<string,unknown>,after=await own();
  expect(after.budget_updates.length===before.budget_updates.length+1,'D_ONE_BATCH').toBe(true);const batch=after.budget_updates.find(r=>r.request_id===command.requestId)!;
  same(batch.result,result!.value,'D_PERSISTED_ORIGINAL_RECEIPT');expect(BigInt(String(after.accounts[0].recorded_seq))===BigInt(String(before.accounts[0].recorded_seq))+1n,'D_ONE_SEQUENCE').toBe(true);

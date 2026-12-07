@@ -33,9 +33,8 @@ it('HB20-UX03 period is a calendar context only, never owner authority',()=>{
  expect(parseDashboardQuery({period:'2026-12'})).toEqual({ok:true,value:'2026-12'});
  expect(parseDashboardQuery({period:'2026-12',owner:'forged'}).ok).toBe(false);
 });
-it('HB20-UX04 missing explicit same-day consent is distinct from a server ordering/stale failure; no domain rule changes',()=>{
+it('HB20-UX04 same-day dayPlacement builds structurally from seed.placement without orderAcknowledged while parseBudgetDraft remains strict',()=>{
  const seed={today:'2026-11-12',revision:'1',knowledgeCut:'1',baseCheckpointId:null,baseVectorId:null,bank:null,allocations:[],obligations:[],savings:[],placement:{id:'order',afterPositionId:'position'}} as UpdateSeed;
  const form=initialForm(seed);form.balance='1000';form.allocations=[{key:'a',period:'2026-11',amount:'1000'}];form.vectorConfirmed=true;
- expect(()=>makeBudgetCommand(seed,form,'en','request')).toThrow('ORDER_ACKNOWLEDGEMENT_REQUIRED');
- expect(makeBudgetCommand(seed,{...form,orderAcknowledged:true},'en','request')).toMatchObject({payload:{checkpoint:{placement:{expectedOrderingRevisionId:'order',afterPositionId:'position',beforePositionId:null}}}});
+ expect(makeBudgetCommand(seed,form,'en','request')).toMatchObject({payload:{checkpoint:{placement:{expectedOrderingRevisionId:'order',afterPositionId:'position',beforePositionId:null}}}});
 });

@@ -31,19 +31,28 @@ async function recoverFirst(p:Page,t:Messages,check:Check){
 }
 async function vector(p:Page,t:Messages,input:(n:number)=>string,b:number,a:Record<string,number>){
  await p.getByRole('textbox',{name:t.budgetUpdate.balance,exact:true}).fill(input(b));
+ const editBtn = p.getByRole('button', { name: t.budgetUpdate.editAllocations, exact: true });
+ if (await editBtn.count()) {
+  await editBtn.click();
+ }
  const pairs=Object.entries(a);while(await p.locator('input[name^="allocation-"]:visible').count()<pairs.length)await p.getByRole('button',{name:t.budgetUpdate.addMonth,exact:true}).click();
  expect(await p.locator('input[name^="allocation-"]:visible').count()).toBe(pairs.length);
  for(let i=0;i<pairs.length;i++){await p.locator('input[name="period-'+i+'"]:visible').fill(pairs[i][0]);await p.locator('input[name="allocation-'+i+'"]:visible').fill(input(pairs[i][1]));}
 }
-async function consent(p:Page,t:Messages,payment=false){
- await p.getByRole('checkbox',{name:t.budgetUpdate.vectorConsent,exact:true}).check();
- const order=p.getByRole('checkbox',{name:t.budgetUpdate.orderConsent,exact:true});if(await order.count())await order.check();
- if(payment)await p.getByRole('checkbox',{name:t.budgetUpdate.bankConsent,exact:true}).check();
+async function consent(p: Page, _t: Messages, payment = false) {
+ if (payment) {
+  const box = p.locator('input[name="unchangedAcknowledged"]');
+  if (await box.count()) {
+   await box.check();
+  }
+ }
 }
-async function finish(p:Page,t:Messages,check:Check,label:string){
- await p.getByRole('button',{name:t.budgetUpdate.preview,exact:true}).click();
- await expect(p.getByRole('button',{name:t.budgetUpdate.confirm,exact:true})).toBeVisible();await check(label+'-review');
- await confirm(p,p.getByRole('button',{name:t.budgetUpdate.confirm,exact:true}));
+async function finish(p: Page, t: Messages, check: Check, label: string) {
+ await p.locator('main form button[type="submit"]').click();
+ const confirmBtn = p.getByRole('button', { name: /^(Сохранить остаток|Сохранить распределение|Подтвердить|Kontostand|Zahlung|Beginn|Übertrag|Aktualisierung|Verteilung|Save balance|Save allocation|Confirm)/ });
+ await expect(confirmBtn).toBeVisible();
+ await check(label + '-review');
+ await confirm(p,confirmBtn);
  await expect(p.getByRole('status').filter({hasText:t.budgetUpdate.saved})).toBeVisible();await check(label+'-saved');
 }
 export async function firstJourney(p:Page,t:Messages,input:(n:number)=>string,check:Check){
@@ -76,7 +85,14 @@ async function testEvidence(stage:string,value:unknown){const {test}=await impor
 export async function transitionJourney(p:Page,t:Messages,input:(n:number)=>string,check:Check){
  const d=await clock(),u=t.budgetUpdate,m=await database(async c=>(await c.query("SELECT to_char((clock_timestamp() AT TIME ZONE 'Europe/Berlin')-interval '1 month','YYYY-MM') m")).rows[0].m as string);
  await noWrite('H_TRANSITION_OPEN',async()=>{await layoutGoto(p,'/update-budget');await hydrated(p.getByRole('textbox',{name:u.balance,exact:true}));await check('transition-form');await p.getByRole('button',{name:u.otherActions,exact:true}).click();for(const mode of ['CARRY','DEFER'] as const){await p.getByRole('combobox',{name:u.mode,exact:true}).click();await p.getByRole('option',{name:u.modeLabel[mode],exact:true}).click();await check('transition-'+mode+'-form');}});
- await vector(p,t,input,800,{[m]:0,[d.period]:800});await p.getByRole('button',{name:u.startFresh,exact:true}).click();for(const label of [u.fundingConsent,u.nonCarryConsent,u.futureConsent])await p.getByRole('checkbox',{name:label,exact:true}).check();await consent(p,t);await finish(p,t,check,'transition');
+ await vector(p, t, input, 800, { [m]: 0, [d.period]: 800 });
+ await p.getByRole('button', { name: u.startFresh, exact: true }).click();
+ const futureBox = p.locator('input[name="futureConfirmed"]');
+ if (await futureBox.count()) {
+  await futureBox.check();
+ }
+ await consent(p, t);
+ await finish(p, t, check, 'transition');
  await noWrite('H_SEPARATE_PAYMENT_OPEN',async()=>{await layoutGoto(p,'/update-budget');await hydrated(p.getByRole('textbox',{name:u.balance,exact:true}));});
  await vector(p,t,input,600,{[m]:0,[d.period]:600});await p.getByRole('button',{name:u.addObligation,exact:true}).click();const field=p.getByRole('group',{name:u.obligation,exact:true}).last();
  await field.getByRole('combobox',{name:u.identity,exact:true}).click();await p.getByRole('option',{name:/^D retained obligation/}).click();await field.getByRole('combobox',{name:u.actionLabel,exact:true}).click();await p.getByRole('option',{name:u.action.PAID,exact:true}).click();await consent(p,t,true);await finish(p,t,check,'payment');
