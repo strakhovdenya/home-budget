@@ -808,6 +808,8 @@ describe('HB-029 UI & interaction refinements', () => {
 
     // Case B: page 1 succeeds with cursor, page 2 fails -> detailError disables actions until retry succeeds
     await user.click(screen.getAllByRole('button', { name: /Internet — Details and history/i })[0]);
+    await screen.findByText(/History through/);
+    await user.click(screen.getByRole('button', { name: catalogs.en.management.historyToggle }));
     await screen.findByRole('button', { name: catalogs.en.management.more });
     expect((screen.getByRole('button', { name: catalogs.en.budgetUpdate.action.PAID }) as HTMLButtonElement).disabled).toBe(false);
 

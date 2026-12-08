@@ -1,5 +1,5 @@
 import fs from 'node:fs';import {randomUUID} from 'node:crypto';import {installSession} from '../e2e/support/session';
-import {test,expect,contextFor,foreign,clock,own,noWrite,actionFrom,argsOf,invoke,resultOf,t,section,offer,open,review,commit,replay,rows,allowed,state,same,database,type Action} from '../e2e/support/recurring-proof';
+import {test,expect,contextFor,foreign,clock,own,noWrite,actionFrom,argsOf,invoke,resultOf,t,tabs,periodNav,section,offer,open,review,commit,replay,rows,allowed,state,same,database,type Action} from '../e2e/support/recurring-proof';
 import pg from 'pg';
 import type {Page,BrowserContext} from '@playwright/test';
 function scenario(name:string,run:(page:Page,ctx:BrowserContext)=>Promise<void>){test(name,async({browser})=>{
@@ -26,6 +26,7 @@ scenario('E-03 T02 terminal DECLINE survives reload renewed synthetic session an
 });
 scenario('E-04 Later disable re-enable next context never accepts automatically',async p=>{
  await open(p);await noWrite('E_LATER_INERT',()=>offer(p).getByRole('button',{name:t.later,exact:true}).click());
+ await p.getByRole('tab',{name:tabs.templates,exact:true}).click();
  for(const enabled of [false,true]){const before=await rows();await section(p).getByRole('button',{name:enabled?t.enable:t.disable,exact:true}).click();const s=await commit(p);await allowed(before,'CONFIG',s.result.value as Record<string,unknown>);await replay(p,s.action,s.result.value);}
  const d=await clock();await noWrite('E_NEXT_CONTEXT_ONLY_OFFERS',async()=>{await open(p,d.future);await expect(offer(p)).toBeVisible();await p.reload();await expect(offer(p)).toBeVisible();});await state(p,{});
 });
@@ -36,7 +37,27 @@ for(const mixed of [true,false])scenario((mixed?'E-07':'E-08')+' two real backen
  marker('hold');await wait('held');let responses;try{const clicks=[p,q].map(page=>section(page).getByRole('button',{name:t.confirm,exact:true}).click());await wait('overlapped');const proof=JSON.parse(fs.readFileSync('/work/test-results/e-control/overlap.json','utf8')) as {pids:number[];blocker:number;rows:{pid:number;blockers:number[];wait_event_type:string}[]};expect(new Set(proof.pids).size===2).toBe(true);const graph=new Map(proof.rows.map(r=>[r.pid,r]));const reaches=(pid:number,seen=new Set<number>()):boolean=>pid===proof.blocker||(!seen.has(pid)&&(seen.add(pid),graph.get(pid)?.blockers.some(n=>reaches(n,new Set(seen)))===true));expect(proof.pids.every(n=>graph.get(n)?.wait_event_type==='Lock'&&reaches(n)),'E_TWO_PG_BACKENDS_BLOCKED_ON_OWN_BARRIER').toBe(true);marker('release');await Promise.all(clicks);responses=await Promise.all(pending);}finally{marker('release');}
  const out=await Promise.all(responses.map(async r=>{await r.finished();return{r,result:resultOf(await r.text())!};}));expect(out.filter(r=>r.result.ok).length===1,'E_ONE_WINNER').toBe(true);const winner=out.find(r=>r.result.ok)!,loser=out.find(r=>!r.result.ok)!;expect(['TEMPLATE_ALREADY_ACCEPTED','TEMPLATE_ALREADY_DECLINED'].includes(String(loser.result.code))).toBe(true);const action=actionFrom(winner.r.request()),kind=(argsOf(action)[0] as {payload:{action:'ACCEPT'|'DECLINE'}}).payload.action;await allowed(before,kind,winner.result.value as Record<string,unknown>);await replay(p,action,winner.result.value);const d=await clock();await state(p,kind==='ACCEPT'?{[d.period]:'5400'}:{});test.info().annotations.push({type:'concurrency',description:'Two distinct actual blocked PostgreSQL runtime backends; barrier graph to owned lock; exactly one terminal batch'});
 });
-async function unknown(p:Page,committed:boolean){let packet:Action|undefined;await p.route('**/obligations',async route=>{if(route.request().method()==='POST'&&route.request().headers()['next-action']){packet=actionFrom(route.request());if(committed){const response=await route.fetch();expect(resultOf(await response.text())?.ok===true,'E_REAL_SERVER_COMMIT_BEFORE_RESPONSE_LOSS').toBe(true);}await route.abort();}else await route.continue();});await section(p).getByRole('button',{name:t.confirm,exact:true}).click();await expect(section(p).getByRole('button',{name:t.status,exact:true})).toBeVisible();await p.unroute('**/obligations');expect(!!packet).toBe(true);return packet!;}
+async function unknown(p: Page, committed: boolean) {
+  let packet: Action | undefined;
+  const isObligationsPath = (url: URL) => url.pathname === '/obligations';
+  await p.route(isObligationsPath, async (route) => {
+    if (route.request().method() === 'POST' && route.request().headers()['next-action']) {
+      packet = actionFrom(route.request());
+      if (committed) {
+        const response = await route.fetch();
+        expect(resultOf(await response.text())?.ok === true, 'E_REAL_SERVER_COMMIT_BEFORE_RESPONSE_LOSS').toBe(true);
+      }
+      await route.abort();
+    } else {
+      await route.continue();
+    }
+  });
+  await section(p).getByRole('button', { name: t.confirm, exact: true }).click();
+  await expect(section(p).getByRole('button', { name: t.status, exact: true })).toBeVisible();
+  await p.unroute(isObligationsPath);
+  expect(!!packet).toBe(true);
+  return packet!;
+}
 scenario('E-09 lost response after real ACCEPT status original replay no duplicate',async p=>{await open(p);const before=await rows();await review(p,'ACCEPT');const action=await unknown(p,true);const request=(argsOf(action)[0] as {requestId:string}).requestId,receipt=(await rows()).budget_updates.find(r=>r.request_id===request)!.result as Record<string,unknown>;await allowed(before,'ACCEPT',receipt);await noWrite('E_STATUS_READ_ONLY_COMMITTED',async()=>{await section(p).getByRole('button',{name:t.status,exact:true}).click();await expect(section(p).getByRole('button',{name:t.status,exact:true})).toHaveCount(0);});await replay(p,action,receipt);await state(p,{[(await clock()).period]:'5400'});});
 scenario('E-10 unsent UNKNOWN null status then original retry single DECLINE',async p=>{
  await open(p);const before=await rows();await review(p,'DECLINE');const action=await noWrite('E_REQUEST_NOT_SENT',()=>unknown(p,false));
@@ -49,13 +70,98 @@ scenario('E-10 unsent UNKNOWN null status then original retry single DECLINE',as
  await section(p).getByRole('button',{name:t.retry,exact:true}).click();const res=await response;await res.finished();const r=resultOf(await res.text());expect(r?.ok===true).toBe(true);
  same(argsOf(actionFrom(res.request())),argsOf(action),'E_RETRY_ORIGINAL_COMMAND');await expect(section(p).getByRole('button',{name:t.status,exact:true})).toHaveCount(0);await allowed(before,'DECLINE',r!.value as Record<string,unknown>);await replay(p,action,r!.value);
 });
-scenario('E-11 stale configuration revision refuses reviewed decision exact no-write',async(p,ctx)=>{await open(p);await review(p,'ACCEPT');const q=await ctx.newPage();await open(q);const before=await rows();await section(q).getByRole('button',{name:t.disable,exact:true}).click();const saved=await commit(q);await allowed(before,'CONFIG',saved.result.value as Record<string,unknown>);await noWrite('E_STALE_CONFIG_DECISION',async()=>{const pending=p.waitForResponse(r=>r.request().method()==='POST'&&!!r.request().headers()['next-action']);await section(p).getByRole('button',{name:t.confirm,exact:true}).click();const res=await pending;await res.finished();const r=resultOf(await res.text());expect(r?.ok===false&&['STALE_REVISION','STALE_TEMPLATE'].includes(String(r.code))).toBe(true);await expect(section(p).getByRole('alert')).toHaveText(t.stale);});await p.reload();await expect(offer(p)).toHaveCount(0);});
-scenario('E-12 D57 context guard ownership expired session changed original command refusals',async(p,ctx)=>{
- await open(p);await review(p,'ACCEPT');await expect(section(p).getByRole('button',{name:t.load,exact:true})).toBeDisabled();await expect(section(p).getByRole('navigation').getByRole('combobox')).toBeDisabled();await expect(section(p).getByRole('navigation').getByRole('spinbutton')).toBeDisabled();const action=await noWrite('E_UNSENT_SECURITY_PACKET',()=>unknown(p,false)),cmd=argsOf(action)[0] as {payload:Record<string,unknown>},d=await clock();
+scenario('E-11 stale configuration revision refuses reviewed decision exact no-write', async (p, ctx) => {
+  await open(p);
+  await review(p, 'ACCEPT');
+  const q = await ctx.newPage();
+  await open(q);
+  await q.getByRole('tab', { name: tabs.templates, exact: true }).click();
+  const before = await rows();
+  await section(q).getByRole('button', { name: t.disable, exact: true }).click();
+  const saved = await commit(q);
+  await allowed(before, 'CONFIG', saved.result.value as Record<string, unknown>);
+  await noWrite('E_STALE_CONFIG_DECISION', async () => {
+    const pending = p.waitForResponse((r) => r.request().method() === 'POST' && !!r.request().headers()['next-action']);
+    await section(p).getByRole('button', { name: t.confirm, exact: true }).click();
+    const res = await pending;
+    await res.finished();
+    const r = resultOf(await res.text());
+    expect(r?.ok === false && ['STALE_REVISION', 'STALE_TEMPLATE'].includes(String(r.code))).toBe(true);
+    await expect(section(p).getByRole('alert')).toHaveText(t.stale);
+  });
+  await p.reload();
+  await expect(offer(p)).toHaveCount(0);
+});
+scenario('E-12 D57 context guard ownership expired session changed original command refusals', async (p, ctx) => {
+  await open(p);
+  await section(p).getByRole('button', { name: periodNav.pickMonth, exact: true }).click();
+  await review(p, 'ACCEPT');
+  await expect(section(p).getByRole('button', { name: t.load, exact: true })).toBeDisabled();
+  await expect(section(p).getByRole('button', { name: periodNav.pickMonth, exact: true })).toBeDisabled();
+  await expect(section(p).getByRole('navigation').getByRole('combobox')).toBeDisabled();
+  await expect(section(p).getByRole('navigation').getByRole('spinbutton')).toBeDisabled();
+  const action = await noWrite('E_UNSENT_SECURITY_PACKET', () => unknown(p, false));
+  const cmd = argsOf(action)[0] as { payload: Record<string, unknown> };
+  const d = await clock();
  const all=await rows(),ownerAccount=(await own()).accounts[0],foreignAccount=all.accounts.find(r=>r.id!==ownerAccount.id);
  await noWrite('E_MALFORMED_FORGED_SCOPE_CONTEXT',async()=>{const foreignBatch=all.budget_updates.find(r=>r.account_id===foreignAccount!.id&&r.kind==='TEMPLATE_CONFIG')!,foreignControl=all.audit_events.find(r=>r.budget_update_id===foreignBatch.id)!,foreignTemplate=(foreignControl.before_after as {entity:{id:string}}).entity.id;
   for(const patched of [{...cmd,payload:{...cmd.payload,fundingPeriod:d.future}},{...cmd,payload:{...cmd.payload,originPeriod:'2026-99'}},{...cmd,ownerUserId:foreignAccount!.owner_user_id,accountId:foreignAccount!.id},{...cmd,payload:{...cmd.payload,templateId:foreignTemplate,templateVersion:foreignBatch.id}}]){const r=resultOf((await invoke(p,action,[patched])).body);expect(r?.ok===false,'E_UNTRUSTED_COMMAND_REJECTED').toBe(true);}
   const statusResponse=p.waitForResponse(r=>r.request().method()==='POST'&&!!r.request().headers()['next-action']);await section(p).getByRole('button',{name:t.status,exact:true}).click();const status=await statusResponse;await status.finished();expect(resultOf(await status.text())?.value===null).toBe(true);const foreignStatus=resultOf((await invoke(p,actionFrom(status.request()),[foreignBatch.request_id])).body);expect(foreignStatus?.ok===true&&foreignStatus.value===null,'E_FOREIGN_REQUEST_NOT_DISCLOSED').toBe(true);
   const cookies=await ctx.cookies();try{await installSession(ctx,{maxAge:-180});const expired=resultOf((await invoke(p,action)).body);expect(expired?.ok===false&&['UNAUTHORIZED','FORBIDDEN'].includes(String(expired.code))).toBe(true);await ctx.clearCookies();const absent=resultOf((await invoke(p,action)).body);expect(absent?.ok===false&&['UNAUTHORIZED','FORBIDDEN'].includes(String(absent.code))).toBe(true);}finally{await ctx.clearCookies();await ctx.addCookies(cookies);}});
  const before=await rows(),response=resultOf((await invoke(p,action)).body);expect(response?.ok===true).toBe(true);await allowed(before,'ACCEPT',response!.value as Record<string,unknown>);await replay(p,action,response!.value);await noWrite('E_CHANGED_ORIGINAL_CONFLICT',async()=>{const r=resultOf((await invoke(p,action,[{...cmd,reason:'Changed original command'}])).body);expect(r?.ok===false&&r.code==='REQUEST_PAYLOAD_CONFLICT').toBe(true);});await state(p,{[d.period]:'5400'});
+});
+scenario('HB31-S07 H-1 browser tabs month navigation and Back/Forward preserve period without extra writes',async p=>{
+ const d=await clock();
+ const monthLabel=(period:string)=>new Intl.DateTimeFormat('en',{year:'numeric',month:'long',timeZone:'Europe/Berlin'}).format(new Date(period+'-01T12:00:00Z'));
+ const expectedCurrent=t.periodContext.replace('{month}',monthLabel(d.period));
+ const expectedFuture=t.periodContext.replace('{month}',monthLabel(d.future));
+ await noWrite('HB31_BROWSER_TABS_BACK_FORWARD',async()=>{
+  await p.goto('/obligations');
+  await expect(p.getByRole('tab',{name:tabs.obligations,exact:true})).toHaveAttribute('aria-selected','true');
+  let requests=0;
+  const countRequest=(req:{url:()=>string})=>{
+   if(new URL(req.url()).pathname==='/obligations'){
+    requests++;
+   }
+  };
+  p.on('request',countRequest);
+  try{
+   await p.getByRole('tab',{name:tabs.toAdd,exact:true}).click();
+   await expect(p).toHaveURL(/\/obligations\?tab=to-add$/);
+   await expect(section(p)).toContainText(expectedCurrent);
+   expect(requests,'HB31_TAB_CLICK_NO_SERVER_REQUEST').toBe(0);
+
+   await section(p).getByRole('button',{name:periodNav.next.replace('{month}',monthLabel(d.future)),exact:true}).click();
+   await expect(p).toHaveURL(new RegExp('/obligations\\?tab=to-add&period='+d.future+'$'));
+   await expect(section(p)).toContainText(expectedFuture);
+
+   const requestsBeforeTemplates=requests;
+   await p.getByRole('tab',{name:tabs.templates,exact:true}).click();
+   await expect(p).toHaveURL(new RegExp('/obligations\\?tab=templates&period='+d.future+'$'));
+   await expect(section(p).getByRole('button',{name:t.addTemplate,exact:true})).toBeVisible();
+   expect(requests,'HB31_TEMPLATES_TAB_NO_EXTRA_REQUEST').toBe(requestsBeforeTemplates);
+
+   await p.goBack();
+   await expect(p).toHaveURL(new RegExp('/obligations\\?tab=to-add&period='+d.future+'$'));
+   await expect(p.getByRole('tab',{name:tabs.toAdd,exact:true})).toHaveAttribute('aria-selected','true');
+   await expect(section(p)).toContainText(expectedFuture);
+
+   await p.goBack();
+   await expect(p).toHaveURL(/\/obligations\?tab=to-add$/);
+   await expect(p.getByRole('tab',{name:tabs.toAdd,exact:true})).toHaveAttribute('aria-selected','true');
+   await expect(section(p)).toContainText(expectedCurrent);
+
+   await p.goForward();
+   await expect(p).toHaveURL(new RegExp('/obligations\\?tab=to-add&period='+d.future+'$'));
+   await expect(p.getByRole('tab',{name:tabs.toAdd,exact:true})).toHaveAttribute('aria-selected','true');
+   await expect(section(p)).toContainText(expectedFuture);
+
+   await p.goForward();
+   await expect(p).toHaveURL(new RegExp('/obligations\\?tab=templates&period='+d.future+'$'));
+   await expect(p.getByRole('tab',{name:tabs.templates,exact:true})).toHaveAttribute('aria-selected','true');
+   await expect(section(p).getByRole('button',{name:t.addTemplate,exact:true})).toBeVisible();
+  }finally{
+   p.off('request',countRequest);
+  }
+ });
 });

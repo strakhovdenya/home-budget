@@ -14,6 +14,7 @@ import {
   DialogContent,
   DialogTitle,
   IconButton,
+  InputAdornment,
   MenuItem,
   Paper,
   Stack,
@@ -92,13 +93,13 @@ const numericSx = {
 
 const compactCellSx = {
   py: 0.25,
-  px: 1,
+  px: 0.75,
   verticalAlign: 'middle',
 } as const;
 
 const compactHeadCellSx = {
   py: 0.5,
-  px: 1,
+  px: 0.75,
   fontWeight: 650,
   whiteSpace: 'nowrap',
 } as const;
@@ -160,10 +161,14 @@ export function ManagementScreen({
   initial,
   kind,
   actions,
+  showHeading = true,
+  isActive = true,
 }: {
   initial: ManagementList;
   kind: ManagementKind;
   actions: ManagementActions;
+  showHeading?: boolean;
+  isActive?: boolean;
 }) {
   const t = useTranslations('management');
   const u = useTranslations('budgetUpdate');
@@ -187,6 +192,7 @@ export function ManagementScreen({
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [revisionsOpen, setRevisionsOpen] = useState(false);
   const [historyState, setHistoryState] = useState<HistoryRecordState | null>(null);
   const [listPending, setListPending] = useState(false);
   const [detailPending, setDetailPending] = useState(false);
@@ -212,9 +218,16 @@ export function ManagementScreen({
   }
   const store = useBudgetWorkspace(data.scopeKey);
 
+  useEffect(() => {
+    if (!isActive) {
+      setEntry(null);
+    }
+  }, [isActive]);
+
   function closeExpanded() {
     version.current++;
     setExpandedId(null);
+    setRevisionsOpen(false);
     setHistoryState(null);
     setDetailError(false);
     setDetailPending(false);
@@ -412,6 +425,7 @@ export function ManagementScreen({
     const generation = ++version.current;
     setExpandedId(item.identityId);
     if (!cursor) {
+      setRevisionsOpen(false);
       setHistoryState(null);
     }
     setDetailPending(true);
@@ -521,19 +535,29 @@ export function ManagementScreen({
     return `${statusLabel} · ${t('originShort')} ${formatMonthLabel(item.originPeriod)} · ${t('fundingShort')} ${formatMonthLabel(item.fundingPeriod)}`;
   }
 
-  function mobileObligationReserveSummary(item: ManagementObligation): string {
-    let reserveLabel: string;
-    if (item.isPossible) {
-      reserveLabel = `${u('possible')} · ${t(item.reserveFull ? 'selectedReserve' : 'noReserve')}`;
-    } else if (item.status === 'UNPAID' && item.reserveFull) {
-      reserveLabel = t('fullReserveShort');
+  function mobileObligationSummary(item: ManagementObligation): string {
+    const parts: string[] = [];
+    if (status !== 'UNPAID' || item.status !== 'UNPAID') {
+      parts.push(u(`status.${item.status}`));
+    }
+    if (item.originPeriod === item.fundingPeriod) {
+      parts.push(formatMonthLabel(item.fundingPeriod));
     } else {
-      reserveLabel = t('noReserve');
+      parts.push(
+        `${t('originShort')} ${formatMonthLabel(item.originPeriod)} · ${t('fundingShort')} ${formatMonthLabel(item.fundingPeriod)}`,
+      );
     }
-    if (!item.dueDate) {
-      return reserveLabel;
+    if (item.status === 'UNPAID' && item.isPossible) {
+      parts.push(`${u('possible')} · ${t(item.reserveFull ? 'selectedReserve' : 'noReserve')}`);
+    } else if (item.status === 'UNPAID' && item.reserveFull) {
+      parts.push(t('fullReserveShort'));
+    } else {
+      parts.push(t('noReserve'));
     }
-    return `${reserveLabel} · ${formatCalendarDate(item.dueDate, locale)}`;
+    if (item.dueDate) {
+      parts.push(formatCalendarDate(item.dueDate, locale));
+    }
+    return parts.join(' · ');
   }
 
   function renderHistoryState(value: CanonicalValue) {
@@ -593,7 +617,7 @@ export function ManagementScreen({
 
   function renderExpandedPanel(item: ManagementItem) {
     const budget = budgets.get(item.fundingPeriod);
-    const isActive = item.status === 'UNPAID' || item.status === 'ACTIVE';
+    const isItemActive = item.status === 'UNPAID' || item.status === 'ACTIVE';
     const actionsDisabled =
       pending ||
       detailError ||
@@ -602,25 +626,37 @@ export function ManagementScreen({
       activeHistory.knowledgeCut !== data.knowledgeCut;
     const actionNames =
       kind === 'OBLIGATION'
-        ? ['AMEND', 'PARTIAL_SETTLEMENT', 'PAID', 'CANCELLED']
+        ? ['PAID', 'PARTIAL_SETTLEMENT', 'AMEND', 'CANCELLED']
         : ['AMEND', 'INCREASE', 'PARTIAL_RELEASE', 'FULL_RELEASE'];
     const canProposeRelease = kind === 'SAVING' && Boolean(budget?.free.startsWith('-'));
+    const revisionsId = `${baseRowId}-revisions-${item.identityId}`;
 
     return (
       <Stack spacing={2} sx={{ pt: 1.5 }}>
-        {isActive ? (
+        {isItemActive ? (
           <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
-            {actionNames.map(actionName => (
-              <Button
-                key={actionName}
-                variant={actionName === 'PAID' || actionName === 'FULL_RELEASE' ? 'contained' : 'outlined'}
-                size="small"
-                disabled={actionsDisabled}
-                onClick={() => launch(buildIntent(item, actionName))}
-              >
-                {u(`action.${actionName}`)}
-              </Button>
-            ))}
+            {actionNames.map((actionName) => {
+              let buttonVariant: 'contained' | 'outlined' | 'text' = 'outlined';
+              let buttonColor: 'primary' | 'error' = 'primary';
+              if (actionName === 'PAID' || actionName === 'FULL_RELEASE') {
+                buttonVariant = 'contained';
+              } else if (kind === 'OBLIGATION' && actionName === 'CANCELLED') {
+                buttonVariant = 'text';
+                buttonColor = 'error';
+              }
+              return (
+                <Button
+                  key={actionName}
+                  variant={buttonVariant}
+                  color={buttonColor}
+                  size="small"
+                  disabled={actionsDisabled}
+                  onClick={() => launch(buildIntent(item, actionName))}
+                >
+                  {u(`action.${actionName}`)}
+                </Button>
+              );
+            })}
             {canProposeRelease ? (
               <Button
                 variant="outlined"
@@ -635,6 +671,12 @@ export function ManagementScreen({
         ) : (
           <Alert severity="info">{t('terminal')}</Alert>
         )}
+
+        {detailPending ? (
+          <Typography role="status" variant="body2" color="text.secondary">
+            {t('loading')}
+          </Typography>
+        ) : null}
 
         <Stack spacing={0.75}>
           <Typography variant="body2">
@@ -703,123 +745,140 @@ export function ManagementScreen({
                   </Button>
                 </Alert>
               ) : null}
-              {activeHistory.entries.map(entryItem => {
-                const paymentRecord =
-                  entryItem.payment && typeof entryItem.payment === 'object' && !Array.isArray(entryItem.payment)
-                    ? (entryItem.payment as Record<string, CanonicalValue>)
-                    : null;
-                return (
-                  <Paper variant="outlined" key={entryItem.id} sx={{ p: 1.5 }}>
-                    <Stack spacing={0.75}>
-                      <Typography component="h4" variant="subtitle2" sx={{ fontWeight: 650 }}>
-                        {u(`action.${entryItem.action}`)}
-                      </Typography>
-                      <Typography variant="body2">
-                        {t('effective')}: {formatCalendarDate(entryItem.effectiveDate, locale)}
-                      </Typography>
-                      <Typography variant="body2">
-                        {u('recordedAt')}:{' '}
-                        {new Intl.DateTimeFormat(locale, {
-                          dateStyle: 'long',
-                          timeStyle: 'short',
-                          timeZone: 'Europe/Berlin',
-                        }).format(new Date(entryItem.recordedAt))}
-                      </Typography>
-                      <Typography variant="body2">
-                        {t('origin')}: {formatMonthLabel(entryItem.originPeriod)} · {u('fundingPeriod')}:{' '}
-                        {formatMonthLabel(entryItem.fundingPeriod)}
-                      </Typography>
-                      {entryItem.supersededBy ? <Alert severity="info">{t('superseded')}</Alert> : null}
-                      {entryItem.supersedesId ? <Typography variant="body2">{t('correction')}</Typography> : null}
-                      <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                        {u('before')}
-                      </Typography>
-                      {entryItem.beforeFundingPeriod ? (
-                        <Typography variant="body2">
-                          {u('fundingPeriod')}: {formatMonthLabel(entryItem.beforeFundingPeriod)}
-                        </Typography>
-                      ) : null}
-                      {renderHistoryState(entryItem.before)}
-                      <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                        {u('after')}
-                      </Typography>
-                      {renderHistoryState(entryItem.after)}
-                      {paymentRecord ? (
-                        <>
-                          <Typography variant="body2" sx={numericSx}>
-                            {u('paymentAmount')}: {formatAmount(String(paymentRecord.amountCents))}
+              <Button
+                variant="text"
+                size="small"
+                aria-expanded={revisionsOpen}
+                aria-controls={revisionsId}
+                endIcon={<ChevronIcon expanded={revisionsOpen} />}
+                onClick={() => {
+                  setRevisionsOpen((open) => !open);
+                }}
+                sx={{ alignSelf: 'flex-start' }}
+              >
+                {t('historyToggle')}
+              </Button>
+              <Collapse in={revisionsOpen} unmountOnExit>
+                <Stack id={revisionsId} spacing={1}>
+                  {activeHistory.entries.map(entryItem => {
+                    const paymentRecord =
+                      entryItem.payment && typeof entryItem.payment === 'object' && !Array.isArray(entryItem.payment)
+                        ? (entryItem.payment as Record<string, CanonicalValue>)
+                        : null;
+                    return (
+                      <Paper variant="outlined" key={entryItem.id} sx={{ p: 1.5 }}>
+                        <Stack spacing={0.75}>
+                          <Typography component="h4" variant="subtitle2" sx={{ fontWeight: 650 }}>
+                            {u(`action.${entryItem.action}`)}
                           </Typography>
                           <Typography variant="body2">
-                            {u('paymentSource')}:{' '}
-                            {u(paymentRecord.source === 'TRACKED_CARD' ? 'trackedCard' : 'outsideCard')}
+                            {t('effective')}: {formatCalendarDate(entryItem.effectiveDate, locale)}
                           </Typography>
                           <Typography variant="body2">
-                            {u('bankConsent')}: {u(paymentRecord.bankStateAffirmed ? 'yes' : 'no')}
+                            {u('recordedAt')}:{' '}
+                            {new Intl.DateTimeFormat(locale, {
+                              dateStyle: 'long',
+                              timeStyle: 'short',
+                              timeZone: 'Europe/Berlin',
+                            }).format(new Date(entryItem.recordedAt))}
                           </Typography>
                           <Typography variant="body2">
-                            {u('unchangedConsent')}:{' '}
-                            {u(paymentRecord.unchangedBalanceAcknowledged ? 'yes' : 'no')}
+                            {t('origin')}: {formatMonthLabel(entryItem.originPeriod)} · {u('fundingPeriod')}:{' '}
+                            {formatMonthLabel(entryItem.fundingPeriod)}
                           </Typography>
-                        </>
-                      ) : null}
-                      {entryItem.increase ? (
-                        <Typography variant="body2" sx={numericSx}>
-                          {u('increasedAmount')}: {formatAmount(entryItem.increase)}
-                        </Typography>
-                      ) : null}
-                      {entryItem.released ? (
-                        <Typography variant="body2" sx={numericSx}>
-                          {u('releasedAmount')}: {formatAmount(entryItem.released)}
-                        </Typography>
-                      ) : null}
-                      {entryItem.bankDate ? (
-                        <Typography variant="body2">
-                          {u('bankDate')}: {formatCalendarDate(entryItem.bankDate, locale)}
-                        </Typography>
-                      ) : null}
-                      <details>
-                        <summary>{t('evidence')}</summary>
-                        <pre
-                          style={{
-                            whiteSpace: 'pre-wrap',
-                            overflowWrap: 'anywhere',
-                            fontSize: '0.75rem',
-                            margin: 0,
-                            marginTop: '0.5rem',
-                          }}
-                        >
-                          {JSON.stringify(
-                            {
-                              revision: entryItem.id,
-                              previous: entryItem.previousRevisionId,
-                              supersedes: entryItem.supersedesId,
-                              position: entryItem.positionId,
-                              recordedSeq: entryItem.recordedSeq,
-                              confirmedAt: entryItem.confirmedAt,
-                              actor: entryItem.actorId,
-                              reason: entryItem.reason,
-                              before: entryItem.before,
-                              after: entryItem.after,
-                              payment: entryItem.payment,
-                              funding: entryItem.fundingProof,
-                            },
-                            null,
-                            2,
-                          )}
-                        </pre>
-                      </details>
-                    </Stack>
-                  </Paper>
-                );
-              })}
-              {activeHistory.cursor ? (
-                <Button
-                  disabled={pending}
-                  onClick={() => void loadHistory(item, activeHistory.cursor)}
-                >
-                  {t('more')}
-                </Button>
-              ) : null}
+                          {entryItem.supersededBy ? <Alert severity="info">{t('superseded')}</Alert> : null}
+                          {entryItem.supersedesId ? <Typography variant="body2">{t('correction')}</Typography> : null}
+                          <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                            {u('before')}
+                          </Typography>
+                          {entryItem.beforeFundingPeriod ? (
+                            <Typography variant="body2">
+                              {u('fundingPeriod')}: {formatMonthLabel(entryItem.beforeFundingPeriod)}
+                            </Typography>
+                          ) : null}
+                          {renderHistoryState(entryItem.before)}
+                          <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                            {u('after')}
+                          </Typography>
+                          {renderHistoryState(entryItem.after)}
+                          {paymentRecord ? (
+                            <>
+                              <Typography variant="body2" sx={numericSx}>
+                                {u('paymentAmount')}: {formatAmount(String(paymentRecord.amountCents))}
+                              </Typography>
+                              <Typography variant="body2">
+                                {u('paymentSource')}:{' '}
+                                {u(paymentRecord.source === 'TRACKED_CARD' ? 'trackedCard' : 'outsideCard')}
+                              </Typography>
+                              <Typography variant="body2">
+                                {u('bankConsent')}: {u(paymentRecord.bankStateAffirmed ? 'yes' : 'no')}
+                              </Typography>
+                              <Typography variant="body2">
+                                {u('unchangedConsent')}:{' '}
+                                {u(paymentRecord.unchangedBalanceAcknowledged ? 'yes' : 'no')}
+                              </Typography>
+                            </>
+                          ) : null}
+                          {entryItem.increase ? (
+                            <Typography variant="body2" sx={numericSx}>
+                              {u('increasedAmount')}: {formatAmount(entryItem.increase)}
+                            </Typography>
+                          ) : null}
+                          {entryItem.released ? (
+                            <Typography variant="body2" sx={numericSx}>
+                              {u('releasedAmount')}: {formatAmount(entryItem.released)}
+                            </Typography>
+                          ) : null}
+                          {entryItem.bankDate ? (
+                            <Typography variant="body2">
+                              {u('bankDate')}: {formatCalendarDate(entryItem.bankDate, locale)}
+                            </Typography>
+                          ) : null}
+                          <details>
+                            <summary>{t('evidence')}</summary>
+                            <pre
+                              style={{
+                                whiteSpace: 'pre-wrap',
+                                overflowWrap: 'anywhere',
+                                fontSize: '0.75rem',
+                                margin: 0,
+                                marginTop: '0.5rem',
+                              }}
+                            >
+                              {JSON.stringify(
+                                {
+                                  revision: entryItem.id,
+                                  previous: entryItem.previousRevisionId,
+                                  supersedes: entryItem.supersedesId,
+                                  position: entryItem.positionId,
+                                  recordedSeq: entryItem.recordedSeq,
+                                  confirmedAt: entryItem.confirmedAt,
+                                  actor: entryItem.actorId,
+                                  reason: entryItem.reason,
+                                  before: entryItem.before,
+                                  after: entryItem.after,
+                                  payment: entryItem.payment,
+                                  funding: entryItem.fundingProof,
+                                },
+                                null,
+                                2,
+                              )}
+                            </pre>
+                          </details>
+                        </Stack>
+                      </Paper>
+                    );
+                  })}
+                  {activeHistory.cursor ? (
+                    <Button
+                      disabled={pending}
+                      onClick={() => void loadHistory(item, activeHistory.cursor)}
+                    >
+                      {t('more')}
+                    </Button>
+                  ) : null}
+                </Stack>
+              </Collapse>
             </>
           ) : null}
         </Stack>
@@ -838,6 +897,32 @@ export function ManagementScreen({
           setSearch(event.target.value);
           setVisible(PAGE_SIZE);
         }}
+        slotProps={
+          search.length > 0
+            ? {
+                input: {
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      <IconButton
+                        size="small"
+                        edge="end"
+                        aria-label={t('clearSearch')}
+                        onClick={() => {
+                          setSearch('');
+                          setVisible(PAGE_SIZE);
+                        }}
+                        sx={{ minWidth: 44, minHeight: 44 }}
+                      >
+                        <SvgIcon aria-hidden="true" fontSize="small">
+                          <path d="M18.3 5.71 12 12l6.3 6.29-1.41 1.42L10.59 13.4 4.29 19.71 2.88 18.29 9.17 12 2.88 5.71 4.29 4.29 10.59 10.6l6.3-6.31z" />
+                        </SvgIcon>
+                      </IconButton>
+                    </InputAdornment>
+                  ),
+                },
+              }
+            : undefined
+        }
         sx={{ minWidth: 0 }}
         fullWidth={fullWidth}
       />
@@ -1010,89 +1095,114 @@ export function ManagementScreen({
     return <Alert severity="error">{u('errors.access')}</Alert>;
   }
 
+  const actionButtons = (
+    <Stack
+      direction="row"
+      sx={{
+        flexWrap: 'wrap',
+        flexShrink: 0,
+        gap: { xs: 0.75, sm: 1 },
+        '& .MuiButton-root': {
+          minWidth: 0,
+          px: { xs: 1, sm: 2 },
+          fontSize: { xs: '0.8125rem', sm: '0.875rem' },
+        },
+      }}
+    >
+      <Button
+        variant="contained"
+        onClick={() => launch({ kind, identityId: null, revisionId: null, action: 'CREATE' })}
+      >
+        {t('create')}
+      </Button>
+      <Button variant="outlined" disabled={pending} onClick={() => void refresh()}>
+        {t('refresh')}
+      </Button>
+    </Stack>
+  );
+
+  const bankSummary = ready ? (
+    <Paper
+      variant="outlined"
+      sx={{
+        flex: 1,
+        minWidth: 0,
+        p: compactObligations ? { xs: 0.75, sm: 1 } : { xs: 1, sm: 1.5 },
+      }}
+    >
+      <Stack spacing={compactObligations ? 0.25 : 0.5}>
+        <Stack
+          direction={{ xs: compactObligations ? 'row' : 'column', md: 'row' }}
+          sx={{
+            flexWrap: 'wrap',
+            columnGap: { xs: compactObligations ? 1.5 : 3, md: 2.5 },
+            rowGap: 0.25,
+            alignItems: { md: 'baseline' },
+            ...(compactObligations ? { '& .MuiTypography-root': { fontSize: { xs: '0.8125rem', sm: '0.875rem' } } } : {}),
+          }}
+        >
+          <Typography variant="body2" sx={numericSx}>
+            {d('bank')}: {formatAmount(ready.bank.balance)}
+          </Typography>
+          <Typography variant="body2">
+            {t('checked')}: {formatCalendarDate(ready.bank.observedDate, locale)}
+          </Typography>
+          <Typography variant="body2" sx={{ fontWeight: 700, ...numericSx }}>
+            {t('safeDaily')}: {formatAmount(ready.currentLiquidity.safeDailyLimit)}
+          </Typography>
+        </Stack>
+        {ready.freshness.ageDays > 0 ? (
+          <Typography variant="body2" sx={compactObligations ? { fontSize: '0.8125rem' } : undefined}>
+            {t('oldData')}
+          </Typography>
+        ) : null}
+        {ready.freshness.showReminder ? <Alert severity="info" sx={compactAlertSx}>{t('reminder')}</Alert> : null}
+        {ready.currentLiquidity.coverageGroups.map((group, index) => (
+          <Alert severity="warning" key={index} sx={compactAlertSx}>
+            {t('shortage')}: {formatAmount(group.amount)} ·{' '}
+            {group.meanings.map(key => d(`meaning.${key}`)).join(' · ')}
+          </Alert>
+        ))}
+      </Stack>
+    </Paper>
+  ) : (
+    <Alert severity="info" sx={{ flex: 1, minWidth: 0 }}>
+      {t('noObservation')}
+    </Alert>
+  );
+
   return (
     <Stack
-      spacing={compactObligations ? { xs: 0.5, sm: 1 } : 1}
+      spacing={compactObligations ? { xs: 0.5, sm: 0.75 } : 1}
       sx={{
         minWidth: 0,
         '& .MuiButton-root': { minHeight: 44, whiteSpace: 'normal' },
         '& .MuiTypography-root': { overflowWrap: 'anywhere' },
       }}
     >
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        spacing={1}
-        sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}
-      >
-        <Typography component="h1" variant="h1">
-          {t(kind === 'OBLIGATION' ? 'obligations' : 'savings')}
-        </Typography>
-        <Stack
-          direction="row"
-          sx={{
-            flexWrap: 'wrap',
-            gap: { xs: 0.75, sm: 1 },
-            '& .MuiButton-root': {
-              minWidth: 0,
-              px: { xs: 1, sm: 2 },
-              fontSize: { xs: '0.8125rem', sm: '0.875rem' },
-            },
-          }}
-        >
-          <Button
-            variant="contained"
-            onClick={() => launch({ kind, identityId: null, revisionId: null, action: 'CREATE' })}
+      {showHeading ? (
+        <>
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={1}
+            sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}
           >
-            {t('create')}
-          </Button>
-          <Button variant="outlined" disabled={pending} onClick={() => void refresh()}>
-            {t('refresh')}
-          </Button>
-          {kind === 'OBLIGATION' ? (
-            <Button variant="outlined" href="#monthly-offers">
-              {t('monthlyOffersAnchor')}
-            </Button>
-          ) : null}
-        </Stack>
-      </Stack>
-
-      {ready ? (
-        <Paper variant="outlined" sx={{ p: { xs: compactObligations ? 0.75 : 1, sm: 1.5 } }}>
-          <Stack spacing={compactObligations ? 0.25 : 0.5}>
-            <Stack
-              direction={{ xs: compactObligations ? 'row' : 'column', md: 'row' }}
-              sx={{
-                flexWrap: 'wrap',
-                columnGap: { xs: compactObligations ? 1.5 : 3, md: 3 },
-                rowGap: 0.25,
-                alignItems: { md: 'baseline' },
-                ...(compactObligations ? { '& .MuiTypography-root': { fontSize: { xs: '0.8125rem', sm: '0.875rem' } } } : {}),
-              }}
-            >
-              <Typography variant="body2" sx={numericSx}>
-                {d('bank')}: {formatAmount(ready.bank.balance)}
-              </Typography>
-              <Typography variant="body2">
-                {t('checked')}: {formatCalendarDate(ready.bank.observedDate, locale)}
-              </Typography>
-              <Typography variant="body2" sx={{ fontWeight: 700, ...numericSx }}>
-                {t('safeDaily')}: {formatAmount(ready.currentLiquidity.safeDailyLimit)}
-              </Typography>
-            </Stack>
-            {ready.freshness.ageDays > 0 ? (
-              <Typography variant="body2" sx={compactObligations ? { fontSize: '0.8125rem' } : undefined}>{t('oldData')}</Typography>
-            ) : null}
-            {ready.freshness.showReminder ? <Alert severity="info" sx={compactAlertSx}>{t('reminder')}</Alert> : null}
-            {ready.currentLiquidity.coverageGroups.map((group, index) => (
-              <Alert severity="warning" key={index} sx={compactAlertSx}>
-                {t('shortage')}: {formatAmount(group.amount)} ·{' '}
-                {group.meanings.map(key => d(`meaning.${key}`)).join(' · ')}
-              </Alert>
-            ))}
+            <Typography component="h1" variant="h1">
+              {t(kind === 'OBLIGATION' ? 'obligations' : 'savings')}
+            </Typography>
+            {actionButtons}
           </Stack>
-        </Paper>
+          {bankSummary}
+        </>
       ) : (
-        <Alert severity="info">{t('noObservation')}</Alert>
+        <Stack
+          direction={{ xs: 'column', md: 'row-reverse' }}
+          spacing={{ xs: 0.5, md: 1 }}
+          sx={{ alignItems: { md: 'center' }, minWidth: 0 }}
+        >
+          {actionButtons}
+          {bankSummary}
+        </Stack>
       )}
 
       {error ? (
@@ -1163,7 +1273,22 @@ export function ManagementScreen({
         </Stack>
       )}
 
-      {renderTotalsBar()}
+      <Stack
+        direction="row"
+        sx={{
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 1,
+        }}
+      >
+        {renderTotalsBar()}
+        {!isDesktop && isNonDefaultFilter && !filtersOpen ? (
+          <Button size="small" onClick={resetFilters}>
+            {t('clearFilters')}
+          </Button>
+        ) : null}
+      </Stack>
 
       {!filtered.length ? (
         <Alert severity="info">
@@ -1209,15 +1334,36 @@ export function ManagementScreen({
                 return (
                   <Fragment key={item.identityId}>
                     <TableRow hover selected={isExpanded}>
-                      <TableCell sx={{ ...compactCellSx, maxWidth: 280 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 550 }}>
-                          {item.title}
-                        </Typography>
-                        {isObligation(item) && item.isPossible ? (
-                          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.2 }}>
-                            {u('possible')} · {t(item.reserveFull ? 'selectedReserve' : 'noReserve')}
+                      <TableCell
+                        sx={{
+                          ...compactCellSx,
+                          py: compactObligations ? 0 : 0.25,
+                          maxWidth: compactObligations ? 240 : 280,
+                        }}
+                      >
+                        <ButtonBase
+                          onClick={() => toggleRow(item)}
+                          sx={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'flex-start',
+                            justifyContent: 'center',
+                            width: '100%',
+                            minHeight: compactObligations ? 44 : undefined,
+                            textAlign: 'left',
+                            py: compactObligations ? 0.25 : 0.5,
+                            borderRadius: 0.5,
+                          }}
+                        >
+                          <Typography variant="body2" sx={{ fontWeight: 550 }}>
+                            {item.title}
                           </Typography>
-                        ) : null}
+                          {isObligation(item) && item.isPossible ? (
+                            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.2 }}>
+                              {u('possible')} · {t(item.reserveFull ? 'selectedReserve' : 'noReserve')}
+                            </Typography>
+                          ) : null}
+                        </ButtonBase>
                       </TableCell>
                       <TableCell sx={{ ...compactCellSx, whiteSpace: 'nowrap' }}>
                         <Typography variant="body2">{u(`status.${item.status}`)}</Typography>
@@ -1253,7 +1399,15 @@ export function ManagementScreen({
                           </Typography>
                         </TableCell>
                       )}
-                      <TableCell align="right" sx={{ ...compactCellSx, width: 48 }}>
+                      <TableCell
+                        align="right"
+                        sx={{
+                          ...compactCellSx,
+                          py: compactObligations ? 0 : 0.25,
+                          px: compactObligations ? 0.5 : 1,
+                          width: 48,
+                        }}
+                      >
                         <IconButton
                           size="small"
                           aria-expanded={isExpanded}
@@ -1323,18 +1477,8 @@ export function ManagementScreen({
                       color="text.secondary"
                       sx={{ display: 'block', overflowWrap: 'anywhere' }}
                     >
-                      {mobilePeriodsSummary(item)}
+                      {isObligation(item) ? mobileObligationSummary(item) : mobilePeriodsSummary(item)}
                     </Typography>
-                    {isObligation(item) ? (
-                      <Typography
-                        component="span"
-                        variant="body2"
-                        color="text.secondary"
-                        sx={{ display: 'block', overflowWrap: 'anywhere' }}
-                      >
-                        {mobileObligationReserveSummary(item)}
-                      </Typography>
-                    ) : null}
                   </Box>
                   <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', flexShrink: 0 }}>
                     <Typography
@@ -1370,7 +1514,7 @@ export function ManagementScreen({
       </Typography>
 
       <Dialog
-        open={Boolean(entry)}
+        open={Boolean(entry) && isActive}
         onClose={() => setEntry(null)}
         aria-labelledby="management-draft-title"
       >
