@@ -895,14 +895,12 @@ describe('HB-030 simplified confirmations and guided month start', () => {
       </NextIntlClientProvider>,
     );
 
-    const anchor = screen.getByRole('link', { name: catalogs.ru.management.monthlyOffersAnchor });
-    expect(anchor.getAttribute('href')).toBe('#monthly-offers');
     expect(document.getElementById('monthly-offers')).toBeTruthy();
     expect(mgmtActions.load).not.toHaveBeenCalled();
 
-    // Matching scope & revision shows UNPAID debt hint for Интернет
+    // Matching scope & revision shows UNPAID debt hint for Интернет and 1 tab-level declineHint
     expect(screen.getByText(/Уже есть активный счёт «Интернет»/)).toBeTruthy();
-    expect(screen.getAllByText(/Если платёж уже оплачен и учтён в остатке карты/).length).toBe(2);
+    expect(screen.getAllByText(catalogs.ru.recurring.declineHint).length).toBe(1);
 
     // Fail-closed: omitted or mismatched scopeKey suppresses hints even when revisions match
     view.unmount();
@@ -1025,7 +1023,7 @@ describe('HB-030 simplified confirmations and guided month start', () => {
       </NextIntlClientProvider>,
     );
     expect(screen.getByText(catalogs.ru.dashboard.monthStartTitle)).toBeTruthy();
-    expect(screen.getByRole('link', { name: catalogs.ru.dashboard.monthStartOffersLink }).getAttribute('href')).toBe('/obligations#monthly-offers');
+    expect(screen.getByRole('link', { name: catalogs.ru.dashboard.monthStartOffersLink }).getAttribute('href')).toBe('/obligations?tab=to-add');
     r1.unmount();
 
     // Not shown on /months
@@ -1207,12 +1205,11 @@ describe('HB-030 simplified confirmations and guided month start', () => {
     expect(resolveDashboardAccount).toHaveBeenCalledTimes(1);
     expect(managementList).toHaveBeenCalledTimes(1);
     expect(managementList).toHaveBeenCalledWith('acc-1');
-    const children = (tree as { props: { children: { props: Record<string, unknown> }[] } }).props.children;
-    expect(children[0].props).toMatchObject({
-      kind: 'OBLIGATION',
-      resolvedAccount: { kind: 'ACCOUNT', accountId: 'acc-1' },
-    });
-    expect(children[1].props).toMatchObject({
+    expect(loadTemplates).toHaveBeenCalledTimes(1);
+    const workspace = tree as { key?: unknown; props: Record<string, unknown> };
+    expect(workspace.key).toBe('owner-1:acc-1');
+    expect(workspace.props).toMatchObject({
+      initialTab: 'obligations',
       scopeKey: 'owner-1:acc-1',
       activeObligations: {
         scopeKey: 'owner-1:acc-1',
@@ -1232,6 +1229,7 @@ describe('HB-030 simplified confirmations and guided month start', () => {
     resolveDashboardAccount.mockResolvedValueOnce({ kind: 'NO_ACCOUNT' });
     await ObligationsPage({ searchParams: Promise.resolve({}) });
     expect(managementList).toHaveBeenCalledTimes(1);
+    expect(loadTemplates).toHaveBeenCalledTimes(1);
     vi.resetModules();
   });
 

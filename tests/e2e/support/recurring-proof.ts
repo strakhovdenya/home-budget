@@ -2,11 +2,22 @@ import {isDeepStrictEqual} from 'node:util';import {test,expect,type Page} from 
 import {contextFor,foreign,own,identity,clock} from './onboarding-proof';import {census,database,noWrite,hydrated,actionFrom,argsOf,invoke,resultOf,type Action} from './proof';
 import en from '../../../src/shared/i18n/messages/en.json' with {type:'json'};
 export {test,expect,contextFor,foreign,own,identity,clock,census,database,noWrite,hydrated,actionFrom,argsOf,invoke,resultOf};export type {Action};
-export const t=en.recurring,title='E synthetic monthly bill',same=(a:unknown,b:unknown,label:string)=>expect(isDeepStrictEqual(a,b),label).toBe(true);
-export const section=(p:Page)=>p.getByRole('heading',{name:t.title,exact:true}).locator('..');
+export const t=en.recurring,tabs=en.obligationsTabs,periodNav=en.periodNavigation,title='E synthetic monthly bill',same=(a:unknown,b:unknown,label:string)=>expect(isDeepStrictEqual(a,b),label).toBe(true);
+export const section=(p:Page)=>p.getByRole('tabpanel');
 export const offer=(p:Page)=>section(p).getByRole('heading',{name:title,exact:true}).locator('..');
-export async function open(p:Page,period?:string){await p.goto('/obligations'+(period?'?period='+period:''));await expect(section(p)).toBeVisible();await hydrated(section(p).getByRole('button',{name:t.load,exact:true}));}
-export async function review(p:Page,action:'ACCEPT'|'DECLINE',amount?:string){if(amount)await offer(p).getByRole('textbox',{name:t.amount,exact:true}).fill(amount);await offer(p).getByRole('button',{name:action==='ACCEPT'?t.accept:t.decline,exact:true}).click();await expect(section(p).getByRole('heading',{name:t.review,exact:true})).toBeVisible();}
+export async function open(p: Page, period?: string) {
+  await p.goto('/obligations?tab=to-add' + (period ? '&period=' + period : ''));
+  await expect(section(p)).toBeVisible();
+  await hydrated(section(p).getByRole('button', { name: t.load, exact: true }));
+}
+export async function review(p: Page, action: 'ACCEPT' | 'DECLINE', amount?: string) {
+  if (amount) {
+    await offer(p).getByRole('button', { name: t.editAmount, exact: true }).click();
+    await offer(p).getByRole('textbox', { name: t.amount, exact: true }).fill(amount);
+  }
+  await offer(p).getByRole('button', { name: action === 'ACCEPT' ? t.accept : t.decline, exact: true }).click();
+  await expect(section(p).getByRole('heading', { name: t.review, exact: true })).toBeVisible();
+}
 export async function commit(p:Page){const pending=p.waitForResponse(r=>r.request().method()==='POST'&&!!r.request().headers()['next-action']);await section(p).getByRole('button',{name:t.confirm,exact:true}).click();const res=await pending;await res.finished();const result=resultOf(await res.text());expect(result?.ok===true,'E_REAL_COMMIT_OK').toBe(true);await expect(section(p).getByRole('button',{name:t.confirm,exact:true})).toHaveCount(0);const action=actionFrom(res.request()),cmd=argsOf(action)[0] as Record<string,unknown>;
  const rows=await own(),batch=rows.budget_updates.find(r=>r.request_id===cmd.requestId);expect(!!batch,'E_DURABLE_REQUEST').toBe(true);same(batch!.result,result!.value,'E_ORIGINAL_RECEIPT');
  const audit=rows.audit_events.find(a=>a.budget_update_id===batch!.id&&['TEMPLATE_CONFIG','TEMPLATE_DECISION'].includes((a.before_after as {entity:{type:string}}).entity.type));expect(!!audit,'E_TYPED_CONTROL_AUDIT').toBe(true);

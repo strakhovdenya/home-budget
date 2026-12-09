@@ -845,7 +845,7 @@ function UpdateBudgetForm({ initialSeed, actions }: { initialSeed: UpdateSeed; a
               </Stack>
             ) : null}
             {!dirty && lastSavedMode !== '' ? (
-              <Button component={Link} prefetch={false} href="/obligations#monthly-offers" variant="outlined" sx={{ alignSelf: 'flex-start' }}>
+              <Button component={Link} prefetch={false} href="/obligations?tab=to-add" variant="outlined" sx={{ alignSelf: 'flex-start' }}>
                 {t('offersAfterTransitionLink')}
               </Button>
             ) : null}

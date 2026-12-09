@@ -37,7 +37,7 @@ export function DashboardScreen({ view, base = '/' }: { view: DashboardView; bas
           {base === '/' ? update('title') : update('transitionEntry')}
         </Button>
         {isCurrentOverview && view.monthStartPending ? (
-          <Button component={Link} prefetch={false} href="/obligations#monthly-offers" variant="outlined" sx={{ minHeight: 44 }}>
+          <Button component={Link} prefetch={false} href="/obligations?tab=to-add" variant="outlined" sx={{ minHeight: 44 }}>
             {t('monthStartOffersLink')}
           </Button>
         ) : null}

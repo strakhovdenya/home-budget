@@ -110,11 +110,12 @@ it('HB20-T01 D57 one loaded month context is visible, no month inputs, edited AC
   f.actions.commit=vi.fn(async()=>({ok:false as const,code:'COMMIT_OUTCOME_UNKNOWN' as const}));
   render(ui(<TemplateScreen today={f.seed.today} initial={{ok:true,value:wire(f.seed)}} actions={f.actions}/>));
   expect(document.querySelectorAll('input[type="month"]')).toHaveLength(0);
-  expect(screen.getByText('Payments for February 2027')).toBeTruthy();
+  expect(screen.getByText('To add for February 2027')).toBeTruthy();
+  await user.click(screen.getByRole('button',{name:catalogs.en.recurring.editAmount}));
   const amount=screen.getAllByRole('textbox',{name:catalogs.en.recurring.amount})[0];
   await user.clear(amount);await user.type(amount,'50');
   await user.click(screen.getByRole('button',{name:catalogs.en.recurring.accept}));
-  expect(screen.getAllByText('Payments for February 2027')).toHaveLength(2);
+  expect(screen.getAllByText('To add for February 2027')).toHaveLength(2);
   expect(f.actions.commit).not.toHaveBeenCalled();
   await user.click(screen.getByRole('button',{name:catalogs.en.recurring.confirm}));
   const command=vi.mocked(f.actions.commit).mock.calls[0][0];
@@ -129,8 +130,8 @@ it('HB20-T02 D57 reload cannot replace loaded P with another context before DECL
   render(ui(<TemplateScreen today={f.seed.today} initial={{ok:true,value:wire(f.seed)}} actions={f.actions}/>));
   await user.click(screen.getByRole('button',{name:catalogs.en.recurring.load}));
   expect(f.actions.load).toHaveBeenCalledWith('2026-11');
-  expect(screen.getByText('Payments for November 2026')).toBeTruthy();
-  expect(screen.queryByText('Payments for December 2026')).toBeNull();
+  expect(screen.getByText('To add for November 2026')).toBeTruthy();
+  expect(screen.queryByText('To add for December 2026')).toBeNull();
   await user.click(screen.getByRole('button',{name:catalogs.en.recurring.decline}));
   await user.click(screen.getByRole('button',{name:catalogs.en.recurring.confirm}));
   expect(vi.mocked(f.actions.commit).mock.calls[0][0]).toMatchObject({payload:{action:'DECLINE',originPeriod:'2026-11'}});
@@ -169,13 +170,15 @@ it.each(['DECLINE','CONFIG'] as const)('HB20-UX02 UX05 %s refreshes confirmed co
 });
 it('HB20-UX03 explicit context navigation changes only period URL; back/forward props cannot retarget UNKNOWN December acceptance',async()=>{
   const f=recurring(),user=userEvent.setup(),rendered=render(f.tree);
+  await user.click(screen.getByRole('button',{name:catalogs.en.periodNavigation.pickMonth}));
   await user.selectOptions(screen.getByRole('combobox',{name:catalogs.en.periodNavigation.month}),'12');
   await user.click(screen.getByRole('button',{name:catalogs.en.periodNavigation.show}));
   expect(routing.push).toHaveBeenCalledWith('/obligations?period=2026-12');expect(f.actions.commit).not.toHaveBeenCalled();
   const december={...f.seed,originPeriod:'2026-12',configs:[{...f.source,amountCents:'6000'}],offers:[{...f.source,amountCents:'6000'}]};
   f.actions.commit=vi.fn(async()=>({ok:false as const,code:'COMMIT_OUTCOME_UNKNOWN' as const}));
   rendered.rerender(ui(<TemplateScreen today={f.seed.today} initial={{ok:true,value:wire(december)}} actions={f.actions}/>));
-  await screen.findByText('Payments for December 2026');
+  await screen.findByText('To add for December 2026');
+  await user.click(screen.getByRole('button',{name:catalogs.en.recurring.editAmount}));
   expect((screen.getAllByRole('textbox',{name:catalogs.en.recurring.amount})[0] as HTMLInputElement).value).toBe('60.00');
   await user.click(screen.getByRole('button',{name:catalogs.en.recurring.accept}));await user.click(screen.getByRole('button',{name:catalogs.en.recurring.confirm}));
   const frozen=vi.mocked(f.actions.commit).mock.calls[0][0];

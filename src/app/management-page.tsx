@@ -12,16 +12,22 @@ export async function ManagementPage({
   kind,
   resolvedAccount,
   preloadedList,
+  embedded = false,
 }: {
   kind: ManagementKind;
   resolvedAccount?: DashboardAccount;
   preloadedList?: ProjectionResult<ManagementList>;
+  embedded?: boolean;
 }) {
   await requirePageOwner();
   const a = resolvedAccount ?? (await resolveDashboardAccount());
   const t = await getTranslations('dashboard');
   const m = await getTranslations('management');
-  const heading = <Typography component="h1" variant="h1">{m(kind === 'OBLIGATION' ? 'obligations' : 'savings')}</Typography>;
+  const heading = embedded ? null : (
+    <Typography component="h1" variant="h1">
+      {m(kind === 'OBLIGATION' ? 'obligations' : 'savings')}
+    </Typography>
+  );
   if (a.kind !== 'ACCOUNT') {
     return <>{heading}<Alert severity="info">{t(`state.${a.kind}`)}</Alert></>;
   }
