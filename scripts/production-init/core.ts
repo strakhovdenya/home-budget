@@ -87,7 +87,7 @@ export async function verify(db: Connection, migrations: Migration[], expectedHa
   const journal = (await db.query('SELECT hash,created_at::text AS created_at FROM drizzle.__drizzle_migrations ORDER BY id')).rows;
   requireCondition(JSON.stringify(journal) === JSON.stringify(migrations.map(m => ({hash:m.hash,created_at:String(m.when)}))), 'APPLIED_JOURNAL_MISMATCH');
   const tables = (await db.query("SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename")).rows;
-  requireCondition(tables.length===20, 'TABLE_COUNT_MISMATCH');
+  requireCondition(tables.length===22, 'TABLE_COUNT_MISMATCH');
   // Fixed names from the verified catalog, with defensive identifier validation.
   for (const {tablename} of tables) {
     requireCondition(typeof tablename==='string' && /^[a-z_]+$/.test(tablename), 'INVALID_TABLE_NAME');

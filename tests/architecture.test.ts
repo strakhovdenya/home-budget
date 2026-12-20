@@ -11,7 +11,7 @@ const allowedExternal: Record<string, string[]> = {
   features: ['next', 'react', 'react-dom', 'next-intl', '@mui/material'],
   'shared-ui': ['next', 'react', 'next-intl', '@mui/material'],
   'shared-i18n': ['next', 'next-intl'],
-  domain: [], 'shared-pure': [], infrastructure: ['server-only', 'pg', 'drizzle-orm', 'node:crypto', 'next-auth', 'react'],
+  domain: [], 'shared-pure': [], infrastructure: ['server-only', 'pg', 'drizzle-orm', 'node:crypto', 'node:fs/promises', 'node:path', 'next-auth', 'react', '@vercel/blob'],
 };
 
 function files(directory: string): string[] {

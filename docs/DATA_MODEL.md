@@ -1,5 +1,9 @@
 # Data model — checkpoint-first
 
+## HB-025 private bank statement archive (Done — Owner Accepted 2026-12-20, non-financial)
+
+`statement_documents` and `statement_document_events` (`drizzle/0006_statement_documents.sql`) store optional informational PDF archive metadata and append-only audit events (`UPLOADED`, `DELETED`). Binary PDF bytes are never stored in PostgreSQL (Vercel Blob Private in cloud, isolated `LocalFsStatementStore` locally/CI). Archive operations never mutate `B/A/R/S/F`, `budget_updates`, checkpoints, reserves, savings, `aggregate_revision`, `recorded_seq`, or `month_closings`. See [HB-025 plan](planning/hb-025-bank-statement-archive.md) and [HB-025 verification](planning/hb-025-verification.md).
+
 **Delivery clarification — 2026-11-16:** HB-019.2 and HB-020 are implemented in the local tree and separately accepted **Done** by [D59](DECISIONS.md#hb-0192-and-hb-020-separate-owner-acceptance--2026-11-16). The planned/index-design/initialization labels below describe their dated design stages, not absence of implementation; see [TASKS](TASKS.md) and the original verification reports. [D60](DECISIONS.md#hb-022-approved-planning-and-ux--owner-2026-11-16) approves analytics planning/UX and checked read-only grouping in principle only: **P1–P4 implementation NOT AUTHORIZED**. This status clarification changes no data contract, DB schema, financial rule or immutable evidence; old fingerprints/NOT EXECUTED results remain historical.
 
 ## Saved-state history mapping — 2026-11-08

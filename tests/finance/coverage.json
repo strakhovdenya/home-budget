@@ -2703,7 +2703,7 @@
     "i0509": {
       "suite": "integration",
       "path": "tests/integration/bank-checkpoints.test.ts",
-      "name": "HB10-DB01 fresh migration chain has 20 tables and reapplication twice is a no-op"
+      "name": "HB10-DB01 fresh migration chain has 22 tables and reapplication twice is a no-op"
     },
     "i0546": {
       "suite": "integration",
@@ -3368,7 +3368,7 @@
     "i0642": {
       "suite": "integration",
       "path": "tests/integration/savings.test.ts",
-      "name": "HB12 migration replay has five entries, nineteen tables"
+      "name": "HB12 migration replay has seven entries, twenty-two tables"
     },
     "i0643": {
       "suite": "integration",
@@ -20945,7 +20945,7 @@
       "obligations": [
         {
           "key": "implemented-foundation",
-          "assertion": "fresh migration chain has 20 tables and reapplication twice is a no-op; position date guard for allocation cannot be bypassed; further assertions are individually specified in evidence.",
+          "assertion": "fresh migration chain has 22 tables and reapplication twice is a no-op; position date guard for allocation cannot be bypassed; further assertions are individually specified in evidence.",
           "gate": "runtime",
           "coverage": "equivalent-guarantee",
           "tests": [
@@ -20961,7 +20961,7 @@
           "evidence": [
             {
               "ref": "i0509",
-              "guarantee": "The named executable asserts: fresh migration chain has 20 tables and reapplication twice is a no-op"
+              "guarantee": "The named executable asserts: fresh migration chain has 22 tables and reapplication twice is a no-op"
             },
             {
               "ref": "i0546",
@@ -20995,7 +20995,7 @@
           "proof": "Only these concrete runtime assertion areas are claimed. Dates/amounts or fixture composition can differ from the original scenario; this is equivalent foundation evidence, not execution of the complete original workflow or numeric oracle."
         }
       ],
-      "note": "Historical normative fixture expected 19 tables / three migrations at HB-010 delivery. Current regression deliberately expects 20 tables / six migrations after accepted HB-011..013; no historic evidence is rewritten and no new migration is proposed.",
+      "note": "Historical normative fixture expected 19 tables / three migrations at HB-010 delivery. Current regression expects 22 tables / seven migrations after accepted HB-011..013 and HB-025 (0006_statement_documents.sql); no historic evidence is rewritten.",
       "fixtureBasis": "foundation-equivalent"
     },
     {
@@ -30407,7 +30407,7 @@
             },
             {
               "ref": "i0509",
-              "guarantee": "The named executable asserts: fresh migration chain has 20 tables and reapplication twice is a no-op"
+              "guarantee": "The named executable asserts: fresh migration chain has 22 tables and reapplication twice is a no-op"
             },
             {
               "ref": "i0510",
@@ -30767,7 +30767,7 @@
             },
             {
               "ref": "i0642",
-              "guarantee": "The named executable asserts: migration replay has five entries, nineteen tables"
+              "guarantee": "The named executable asserts: migration replay has seven entries, twenty-two tables"
             },
             {
               "ref": "i0643",
@@ -43093,7 +43093,7 @@
             },
             {
               "ref": "i0509",
-              "guarantee": "Executed production-path guarantee: HB10-DB01 fresh migration chain has 20 tables and reapplication twice is a no-op"
+              "guarantee": "Executed production-path guarantee: HB10-DB01 fresh migration chain has 22 tables and reapplication twice is a no-op"
             },
             {
               "ref": "i0634",
@@ -44245,7 +44245,7 @@
     },
     {
       "path": "docs/ARCHITECTURE.md",
-      "sha256": "05ac4e38e3f477a52a299b7d497fbc76fbbb4660a9796dc30535152b8221301a"
+      "sha256": "4f366bdb39e72dd6d94a8bcac70200847313be5dd3acee5e826bfe77dc3b6d18"
     },
     {
       "path": "docs/architecture.json",
@@ -44253,7 +44253,7 @@
     },
     {
       "path": "docs/DATA_MODEL.md",
-      "sha256": "da1146c2f53b957cc238e6c8385254dbd1054893923ffcd2faf435f0dbafc7bd"
+      "sha256": "d435e36a9e7f7e2b44850fa7b0024b1cd6011307af25492c79a668e782c016ca"
     },
     {
       "path": "docs/conventions.md",
@@ -44269,11 +44269,11 @@
     },
     {
       "path": "docs/TASKS.md",
-      "sha256": "8169f0b574f981128768c4ca08e44e1fb21b681d2b7c2c60c7b35d608f8fc4e3"
+      "sha256": "e407b396fb4054c9ff54875c07b40aba7ae5df26bd1b5eb51d6c46a2765c507f"
     },
     {
       "path": "docs/OPEN_QUESTIONS.md",
-      "sha256": "53be010dc538bbfe4714e0b42a37dedcb1eefa1f055b09b08f9c931511d644ec"
+      "sha256": "61ff759afd82be542925bb6b155fc514e82008593b6067a7fa0296af1dd12255"
     },
     {
       "path": "docs/IMPLEMENTATION_PLAN.md",

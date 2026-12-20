@@ -28,8 +28,8 @@ async function empty(db:Connection){
   expect((await db.query("SELECT to_regnamespace('drizzle') IS NULL AS absent")).rows[0].absent).toBe(true);
   expect((await db.query("SELECT count(*)::int AS count FROM pg_tables WHERE schemaname='public'")).rows[0].count).toBe(0);
 }
-it('real original six-file initialization is atomic, full catalog matches and application remains empty',async()=>{
-  const {db,options}=await fresh();expect(await initialize(db,options)).toEqual({status:'COMMITTED',migrations:6,applicationRows:0});
+it('real original seven-file initialization is atomic, full catalog matches and application remains empty',async()=>{
+  const {db,options}=await fresh();expect(await initialize(db,options)).toEqual({status:'COMMITTED',migrations:7,applicationRows:0});
   await db.query('BEGIN READ ONLY');await db.query('SET LOCAL search_path=public,pg_catalog');
   expect(catalogHash(await readCatalog(db))).toBe(expected.sha256);await verify(db,migrations,expected.sha256);await db.query('ROLLBACK');
   await expect(initialize(db,options)).rejects.toThrow('TARGET_NOT_EMPTY');

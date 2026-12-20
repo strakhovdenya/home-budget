@@ -29,7 +29,7 @@ afterAll(async () => { await database?.close(); await admin?.end(); });
 
 it('DB01/02 setup migrates fresh PostgreSQL and replay preserves tables', async () => {
   const before = await database.db.execute(sql`SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name`);
-  expect(before.rows).toHaveLength(20);
+  expect(before.rows).toHaveLength(22);
   await migrate(database.db, { migrationsFolder: './drizzle' });
   const after = await database.db.execute(sql`SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name`);
   expect(after.rows).toEqual(before.rows);

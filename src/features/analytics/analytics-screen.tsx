@@ -22,6 +22,9 @@ import { matchesQuery, matchesSelection } from './response';
 import { CheckChart, MonthBars } from './charts';
 import { formatMoney } from '@/features/dashboard/format-money';
 import { formatCalendarDate, formatMonth } from '@/features/dashboard/presentation';
+import { StatementsTab, type StatementsTabActions } from '@/features/statements/statements-tab';
+
+type AnalyticsTab = View | 'STATEMENTS';
 
 const currentSelection: Selection = {
   dayH: null,
@@ -46,13 +49,18 @@ function visibleRowCount(page: Page): number {
   return page.identities.length;
 }
 
-export function AnalyticsScreen({ actions }: {
+export function AnalyticsScreen({
+  actions,
+  statementsActions,
+}: {
   actions: AnalyticsActions;
+  statementsActions?: StatementsTabActions;
 }) {
   const t = useTranslations('analytics');
   const locale = useLocale();
   const [page, setPage] = useState<Page | null>(null);
   const [view, setView] = useState<View>('CHECKPOINTS');
+  const [activeTab, setActiveTab] = useState<AnalyticsTab>('CHECKPOINTS');
   const [isBusy, setIsBusy] = useState(true);
   const [error, setError] = useState('');
   const [filters, setFilters] = useState<Filters | null>(null);
@@ -449,6 +457,22 @@ export function AnalyticsScreen({ actions }: {
       </Box>
     );
 
+  const isStatementsTab = activeTab === 'STATEMENTS' && Boolean(statementsActions);
+
+  function handleTabChange(next: AnalyticsTab) {
+    if (next === 'STATEMENTS') {
+      if (statementsActions) {
+        setActiveTab('STATEMENTS');
+      }
+      return;
+    }
+
+    setActiveTab(next);
+    if (next !== view) {
+      changeView(next);
+    }
+  }
+
   return (
     <Stack spacing={3} sx={{
       minWidth: 0,
@@ -461,7 +485,15 @@ export function AnalyticsScreen({ actions }: {
       <Typography color="text.secondary">
         {t('intro')}
       </Typography>
-      {page
+      <Stack
+        spacing={3}
+        hidden={isStatementsTab}
+        sx={{
+          display: isStatementsTab ? 'none' : 'flex',
+          minWidth: 0
+        }}
+      >
+        {page
         && (
           <Card variant="outlined">
             <CardContent>
@@ -639,13 +671,14 @@ export function AnalyticsScreen({ actions }: {
           </Typography>
         </Stack>
       </Box>
+      </Stack>
       <Tabs
-        value={view}
+        value={isStatementsTab ? 'STATEMENTS' : view}
         variant="scrollable"
         scrollButtons="auto"
         allowScrollButtonsMobile
         aria-label={t('tabs')}
-        onChange={(_, next: View) => changeView(next)}
+        onChange={(_, next: AnalyticsTab) => handleTabChange(next)}
       >
         <Tab
           value="CHECKPOINTS"
@@ -668,7 +701,41 @@ export function AnalyticsScreen({ actions }: {
           aria-controls="analytics-panel"
           disabled={isBusy}
         />
+        {statementsActions && (
+          <Tab
+            value="STATEMENTS"
+            label={t('statements')}
+            id="analytics-statements-tab"
+            aria-controls="analytics-statements-panel"
+            disabled={false}
+          />
+        )}
       </Tabs>
+      {statementsActions && (
+        <Box
+          role="tabpanel"
+          id="analytics-statements-panel"
+          aria-labelledby="analytics-statements-tab"
+          hidden={!isStatementsTab}
+          sx={{
+            display: isStatementsTab ? 'block' : 'none',
+            minWidth: 0
+          }}
+        >
+          <StatementsTab
+            isActive={isStatementsTab}
+            actions={statementsActions}
+          />
+        </Box>
+      )}
+      <Stack
+        spacing={3}
+        hidden={isStatementsTab}
+        sx={{
+          display: isStatementsTab ? 'none' : 'flex',
+          minWidth: 0
+        }}
+      >
       {filterControls}
       {isBusy
         && (
@@ -1079,6 +1146,7 @@ export function AnalyticsScreen({ actions }: {
             </Typography>
           </Box>
         )}
+      </Stack>
     </Stack>
   );
 }
