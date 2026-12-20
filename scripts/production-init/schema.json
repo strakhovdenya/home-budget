@@ -1,7 +1,7 @@
 {
   "version": 1,
   "postgresMajor": 18,
-  "sha256": "a5565e15291eb0c3506ecdbbda4359857ea963e82cd0c339c4bfbf408ed8a56f",
+  "sha256": "ec6110b72accb176cbe449c951b8d7db0487e0b7e302656cdbf5a4f6803c9ca2",
   "catalog": {
     "columns": [
       {
@@ -1683,6 +1683,258 @@
         "column_name": "originating_period_id",
         "type": "uuid",
         "not_null": true,
+        "default_value": null,
+        "identity_kind": "",
+        "generated": ""
+      },
+      {
+        "table_name": "statement_document_events",
+        "column_name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "default_value": null,
+        "identity_kind": "",
+        "generated": ""
+      },
+      {
+        "table_name": "statement_document_events",
+        "column_name": "owner_user_id",
+        "type": "uuid",
+        "not_null": true,
+        "default_value": null,
+        "identity_kind": "",
+        "generated": ""
+      },
+      {
+        "table_name": "statement_document_events",
+        "column_name": "account_id",
+        "type": "uuid",
+        "not_null": true,
+        "default_value": null,
+        "identity_kind": "",
+        "generated": ""
+      },
+      {
+        "table_name": "statement_document_events",
+        "column_name": "document_id",
+        "type": "uuid",
+        "not_null": true,
+        "default_value": null,
+        "identity_kind": "",
+        "generated": ""
+      },
+      {
+        "table_name": "statement_document_events",
+        "column_name": "event_kind",
+        "type": "character varying(24)",
+        "not_null": true,
+        "default_value": null,
+        "identity_kind": "",
+        "generated": ""
+      },
+      {
+        "table_name": "statement_document_events",
+        "column_name": "actor_user_id",
+        "type": "uuid",
+        "not_null": true,
+        "default_value": null,
+        "identity_kind": "",
+        "generated": ""
+      },
+      {
+        "table_name": "statement_document_events",
+        "column_name": "request_id",
+        "type": "uuid",
+        "not_null": true,
+        "default_value": null,
+        "identity_kind": "",
+        "generated": ""
+      },
+      {
+        "table_name": "statement_document_events",
+        "column_name": "occurred_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "default_value": "now()",
+        "identity_kind": "",
+        "generated": ""
+      },
+      {
+        "table_name": "statement_document_events",
+        "column_name": "metadata_json",
+        "type": "jsonb",
+        "not_null": true,
+        "default_value": null,
+        "identity_kind": "",
+        "generated": ""
+      },
+      {
+        "table_name": "statement_documents",
+        "column_name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "default_value": null,
+        "identity_kind": "",
+        "generated": ""
+      },
+      {
+        "table_name": "statement_documents",
+        "column_name": "owner_user_id",
+        "type": "uuid",
+        "not_null": true,
+        "default_value": null,
+        "identity_kind": "",
+        "generated": ""
+      },
+      {
+        "table_name": "statement_documents",
+        "column_name": "account_id",
+        "type": "uuid",
+        "not_null": true,
+        "default_value": null,
+        "identity_kind": "",
+        "generated": ""
+      },
+      {
+        "table_name": "statement_documents",
+        "column_name": "statement_period",
+        "type": "character varying(7)",
+        "not_null": true,
+        "default_value": null,
+        "identity_kind": "",
+        "generated": ""
+      },
+      {
+        "table_name": "statement_documents",
+        "column_name": "status",
+        "type": "character varying(24)",
+        "not_null": true,
+        "default_value": null,
+        "identity_kind": "",
+        "generated": ""
+      },
+      {
+        "table_name": "statement_documents",
+        "column_name": "original_filename",
+        "type": "character varying(255)",
+        "not_null": true,
+        "default_value": null,
+        "identity_kind": "",
+        "generated": ""
+      },
+      {
+        "table_name": "statement_documents",
+        "column_name": "mime_type",
+        "type": "character varying(64)",
+        "not_null": true,
+        "default_value": null,
+        "identity_kind": "",
+        "generated": ""
+      },
+      {
+        "table_name": "statement_documents",
+        "column_name": "byte_size",
+        "type": "integer",
+        "not_null": true,
+        "default_value": null,
+        "identity_kind": "",
+        "generated": ""
+      },
+      {
+        "table_name": "statement_documents",
+        "column_name": "sha256_hex",
+        "type": "character(64)",
+        "not_null": true,
+        "default_value": null,
+        "identity_kind": "",
+        "generated": ""
+      },
+      {
+        "table_name": "statement_documents",
+        "column_name": "storage_provider",
+        "type": "character varying(32)",
+        "not_null": true,
+        "default_value": null,
+        "identity_kind": "",
+        "generated": ""
+      },
+      {
+        "table_name": "statement_documents",
+        "column_name": "storage_key",
+        "type": "text",
+        "not_null": false,
+        "default_value": null,
+        "identity_kind": "",
+        "generated": ""
+      },
+      {
+        "table_name": "statement_documents",
+        "column_name": "request_id",
+        "type": "uuid",
+        "not_null": true,
+        "default_value": null,
+        "identity_kind": "",
+        "generated": ""
+      },
+      {
+        "table_name": "statement_documents",
+        "column_name": "delete_request_id",
+        "type": "uuid",
+        "not_null": false,
+        "default_value": null,
+        "identity_kind": "",
+        "generated": ""
+      },
+      {
+        "table_name": "statement_documents",
+        "column_name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "default_value": "now()",
+        "identity_kind": "",
+        "generated": ""
+      },
+      {
+        "table_name": "statement_documents",
+        "column_name": "uploaded_at",
+        "type": "timestamp with time zone",
+        "not_null": false,
+        "default_value": null,
+        "identity_kind": "",
+        "generated": ""
+      },
+      {
+        "table_name": "statement_documents",
+        "column_name": "uploaded_by",
+        "type": "uuid",
+        "not_null": true,
+        "default_value": null,
+        "identity_kind": "",
+        "generated": ""
+      },
+      {
+        "table_name": "statement_documents",
+        "column_name": "deleted_at",
+        "type": "timestamp with time zone",
+        "not_null": false,
+        "default_value": null,
+        "identity_kind": "",
+        "generated": ""
+      },
+      {
+        "table_name": "statement_documents",
+        "column_name": "deleted_by",
+        "type": "uuid",
+        "not_null": false,
+        "default_value": null,
+        "identity_kind": "",
+        "generated": ""
+      },
+      {
+        "table_name": "statement_documents",
+        "column_name": "blob_deleted_at",
+        "type": "timestamp with time zone",
+        "not_null": false,
         "default_value": null,
         "identity_kind": "",
         "generated": ""
@@ -4822,6 +5074,375 @@
         "definition": "NOT NULL recorded_seq"
       },
       {
+        "table_name": "statement_document_events",
+        "conname": "statement_document_events_account_id_not_null",
+        "contype": "n",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "NOT NULL account_id"
+      },
+      {
+        "table_name": "statement_document_events",
+        "conname": "statement_document_events_actor_user_id_not_null",
+        "contype": "n",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "NOT NULL actor_user_id"
+      },
+      {
+        "table_name": "statement_document_events",
+        "conname": "statement_document_events_actor_user_id_users_id_fk",
+        "contype": "f",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "FOREIGN KEY (actor_user_id) REFERENCES users(id) ON DELETE RESTRICT"
+      },
+      {
+        "table_name": "statement_document_events",
+        "conname": "statement_document_events_document_id_not_null",
+        "contype": "n",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "NOT NULL document_id"
+      },
+      {
+        "table_name": "statement_document_events",
+        "conname": "statement_document_events_event_kind_not_null",
+        "contype": "n",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "NOT NULL event_kind"
+      },
+      {
+        "table_name": "statement_document_events",
+        "conname": "statement_document_events_id_not_null",
+        "contype": "n",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "NOT NULL id"
+      },
+      {
+        "table_name": "statement_document_events",
+        "conname": "statement_document_events_metadata_json_not_null",
+        "contype": "n",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "NOT NULL metadata_json"
+      },
+      {
+        "table_name": "statement_document_events",
+        "conname": "statement_document_events_occurred_at_not_null",
+        "contype": "n",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "NOT NULL occurred_at"
+      },
+      {
+        "table_name": "statement_document_events",
+        "conname": "statement_document_events_owner_user_id_not_null",
+        "contype": "n",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "NOT NULL owner_user_id"
+      },
+      {
+        "table_name": "statement_document_events",
+        "conname": "statement_document_events_pkey",
+        "contype": "p",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "table_name": "statement_document_events",
+        "conname": "statement_document_events_request_id_not_null",
+        "contype": "n",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "NOT NULL request_id"
+      },
+      {
+        "table_name": "statement_document_events",
+        "conname": "statement_event_kind_valid",
+        "contype": "c",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "CHECK (((event_kind)::text = ANY ((ARRAY['UPLOADED'::character varying, 'DELETED'::character varying])::text[])))"
+      },
+      {
+        "table_name": "statement_document_events",
+        "conname": "statement_events_doc_fk",
+        "contype": "f",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "FOREIGN KEY (owner_user_id, account_id, document_id) REFERENCES statement_documents(owner_user_id, account_id, id) ON DELETE RESTRICT"
+      },
+      {
+        "table_name": "statement_document_events",
+        "conname": "statement_events_doc_kind_uq",
+        "contype": "u",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "UNIQUE (owner_user_id, account_id, document_id, event_kind)"
+      },
+      {
+        "table_name": "statement_document_events",
+        "conname": "statement_events_req_kind_uq",
+        "contype": "u",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "UNIQUE (owner_user_id, account_id, request_id, event_kind)"
+      },
+      {
+        "table_name": "statement_documents",
+        "conname": "statement_byte_size_bounds",
+        "contype": "c",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "CHECK (((byte_size > 0) AND (byte_size <= 4194304)))"
+      },
+      {
+        "table_name": "statement_documents",
+        "conname": "statement_docs_account_fk",
+        "contype": "f",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "FOREIGN KEY (owner_user_id, account_id) REFERENCES accounts(owner_user_id, id) ON DELETE RESTRICT"
+      },
+      {
+        "table_name": "statement_documents",
+        "conname": "statement_docs_scope_id_uq",
+        "contype": "u",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "UNIQUE (owner_user_id, account_id, id)"
+      },
+      {
+        "table_name": "statement_documents",
+        "conname": "statement_docs_scope_req_uq",
+        "contype": "u",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "UNIQUE (owner_user_id, account_id, request_id)"
+      },
+      {
+        "table_name": "statement_documents",
+        "conname": "statement_documents_account_id_not_null",
+        "contype": "n",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "NOT NULL account_id"
+      },
+      {
+        "table_name": "statement_documents",
+        "conname": "statement_documents_byte_size_not_null",
+        "contype": "n",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "NOT NULL byte_size"
+      },
+      {
+        "table_name": "statement_documents",
+        "conname": "statement_documents_created_at_not_null",
+        "contype": "n",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "NOT NULL created_at"
+      },
+      {
+        "table_name": "statement_documents",
+        "conname": "statement_documents_deleted_by_users_id_fk",
+        "contype": "f",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE RESTRICT"
+      },
+      {
+        "table_name": "statement_documents",
+        "conname": "statement_documents_id_not_null",
+        "contype": "n",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "NOT NULL id"
+      },
+      {
+        "table_name": "statement_documents",
+        "conname": "statement_documents_mime_type_not_null",
+        "contype": "n",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "NOT NULL mime_type"
+      },
+      {
+        "table_name": "statement_documents",
+        "conname": "statement_documents_original_filename_not_null",
+        "contype": "n",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "NOT NULL original_filename"
+      },
+      {
+        "table_name": "statement_documents",
+        "conname": "statement_documents_owner_user_id_not_null",
+        "contype": "n",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "NOT NULL owner_user_id"
+      },
+      {
+        "table_name": "statement_documents",
+        "conname": "statement_documents_pkey",
+        "contype": "p",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "table_name": "statement_documents",
+        "conname": "statement_documents_request_id_not_null",
+        "contype": "n",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "NOT NULL request_id"
+      },
+      {
+        "table_name": "statement_documents",
+        "conname": "statement_documents_sha256_hex_not_null",
+        "contype": "n",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "NOT NULL sha256_hex"
+      },
+      {
+        "table_name": "statement_documents",
+        "conname": "statement_documents_statement_period_not_null",
+        "contype": "n",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "NOT NULL statement_period"
+      },
+      {
+        "table_name": "statement_documents",
+        "conname": "statement_documents_status_not_null",
+        "contype": "n",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "NOT NULL status"
+      },
+      {
+        "table_name": "statement_documents",
+        "conname": "statement_documents_storage_provider_not_null",
+        "contype": "n",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "NOT NULL storage_provider"
+      },
+      {
+        "table_name": "statement_documents",
+        "conname": "statement_documents_uploaded_by_not_null",
+        "contype": "n",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "NOT NULL uploaded_by"
+      },
+      {
+        "table_name": "statement_documents",
+        "conname": "statement_documents_uploaded_by_users_id_fk",
+        "contype": "f",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "FOREIGN KEY (uploaded_by) REFERENCES users(id) ON DELETE RESTRICT"
+      },
+      {
+        "table_name": "statement_documents",
+        "conname": "statement_mime_pdf",
+        "contype": "c",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "CHECK (((mime_type)::text = 'application/pdf'::text))"
+      },
+      {
+        "table_name": "statement_documents",
+        "conname": "statement_period_format",
+        "contype": "c",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "CHECK ((((statement_period)::text ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'::text) AND (\"left\"((statement_period)::text, 4) <> '0000'::text)))"
+      },
+      {
+        "table_name": "statement_documents",
+        "conname": "statement_sha256_hex_format",
+        "contype": "c",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "CHECK ((sha256_hex ~ '^[0-9a-f]{64}$'::text))"
+      },
+      {
+        "table_name": "statement_documents",
+        "conname": "statement_status_columns_consistent",
+        "contype": "c",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "CHECK (((((status)::text = 'PENDING_UPLOAD'::text) AND (uploaded_at IS NULL) AND (deleted_at IS NULL) AND (deleted_by IS NULL) AND (delete_request_id IS NULL) AND (blob_deleted_at IS NULL) AND (storage_key IS NOT NULL) AND (length(storage_key) > 0)) OR (((status)::text = 'ACTIVE'::text) AND (uploaded_at IS NOT NULL) AND (deleted_at IS NULL) AND (deleted_by IS NULL) AND (delete_request_id IS NULL) AND (blob_deleted_at IS NULL) AND (storage_key IS NOT NULL) AND (length(storage_key) > 0)) OR (((status)::text = 'FAILED_UPLOAD'::text) AND (uploaded_at IS NULL) AND (deleted_at IS NULL) AND (deleted_by IS NULL) AND (delete_request_id IS NULL) AND (((blob_deleted_at IS NULL) AND (storage_key IS NOT NULL) AND (length(storage_key) > 0)) OR ((blob_deleted_at IS NOT NULL) AND (storage_key IS NULL)))) OR (((status)::text = 'DELETED'::text) AND (uploaded_at IS NOT NULL) AND (deleted_at IS NOT NULL) AND (deleted_by IS NOT NULL) AND (delete_request_id IS NOT NULL) AND (((blob_deleted_at IS NULL) AND (storage_key IS NOT NULL) AND (length(storage_key) > 0)) OR ((blob_deleted_at IS NOT NULL) AND (storage_key IS NULL))))))"
+      },
+      {
+        "table_name": "statement_documents",
+        "conname": "statement_status_valid",
+        "contype": "c",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "CHECK (((status)::text = ANY ((ARRAY['PENDING_UPLOAD'::character varying, 'ACTIVE'::character varying, 'FAILED_UPLOAD'::character varying, 'DELETED'::character varying])::text[])))"
+      },
+      {
+        "table_name": "statement_documents",
+        "conname": "statement_storage_provider_valid",
+        "contype": "c",
+        "condeferrable": false,
+        "condeferred": false,
+        "convalidated": true,
+        "definition": "CHECK (((storage_provider)::text = ANY ((ARRAY['vercel_blob'::character varying, 'local_fs'::character varying])::text[])))"
+      },
+      {
         "table_name": "transfer_proposal_cancellations",
         "conname": "cancel_actor",
         "contype": "c",
@@ -5652,6 +6273,24 @@
         "definition": "CREATE TRIGGER savings_goals_immutable BEFORE DELETE OR UPDATE ON public.savings_goals FOR EACH ROW EXECUTE FUNCTION hb_immutable()"
       },
       {
+        "table_name": "statement_document_events",
+        "tgname": "statement_document_events_append_only_guard",
+        "tgenabled": "O",
+        "definition": "CREATE TRIGGER statement_document_events_append_only_guard BEFORE DELETE OR UPDATE ON public.statement_document_events FOR EACH ROW EXECUTE FUNCTION hb_immutable()"
+      },
+      {
+        "table_name": "statement_documents",
+        "tgname": "statement_documents_before_delete_guard",
+        "tgenabled": "O",
+        "definition": "CREATE TRIGGER statement_documents_before_delete_guard BEFORE DELETE ON public.statement_documents FOR EACH ROW EXECUTE FUNCTION hb_immutable()"
+      },
+      {
+        "table_name": "statement_documents",
+        "tgname": "statement_documents_before_update_guard",
+        "tgenabled": "O",
+        "definition": "CREATE TRIGGER statement_documents_before_update_guard BEFORE UPDATE ON public.statement_documents FOR EACH ROW EXECUTE FUNCTION hb_statement_documents_update_guard()"
+      },
+      {
         "table_name": "transfer_proposal_cancellations",
         "tgname": "cancellation_account_lock",
         "tgenabled": "O",
@@ -6014,6 +6653,56 @@
         "indexdef": "CREATE UNIQUE INDEX savings_goals_pkey ON public.savings_goals USING btree (id)"
       },
       {
+        "tablename": "statement_document_events",
+        "indexname": "statement_document_events_pkey",
+        "indexdef": "CREATE UNIQUE INDEX statement_document_events_pkey ON public.statement_document_events USING btree (id)"
+      },
+      {
+        "tablename": "statement_document_events",
+        "indexname": "statement_events_doc_kind_uq",
+        "indexdef": "CREATE UNIQUE INDEX statement_events_doc_kind_uq ON public.statement_document_events USING btree (owner_user_id, account_id, document_id, event_kind)"
+      },
+      {
+        "tablename": "statement_document_events",
+        "indexname": "statement_events_req_kind_uq",
+        "indexdef": "CREATE UNIQUE INDEX statement_events_req_kind_uq ON public.statement_document_events USING btree (owner_user_id, account_id, request_id, event_kind)"
+      },
+      {
+        "tablename": "statement_documents",
+        "indexname": "statement_docs_scope_id_uq",
+        "indexdef": "CREATE UNIQUE INDEX statement_docs_scope_id_uq ON public.statement_documents USING btree (owner_user_id, account_id, id)"
+      },
+      {
+        "tablename": "statement_documents",
+        "indexname": "statement_docs_scope_req_uq",
+        "indexdef": "CREATE UNIQUE INDEX statement_docs_scope_req_uq ON public.statement_documents USING btree (owner_user_id, account_id, request_id)"
+      },
+      {
+        "tablename": "statement_documents",
+        "indexname": "statement_documents_active_list_idx",
+        "indexdef": "CREATE INDEX statement_documents_active_list_idx ON public.statement_documents USING btree (owner_user_id, account_id, statement_period DESC, uploaded_at DESC, id DESC) WHERE ((status)::text = 'ACTIVE'::text)"
+      },
+      {
+        "tablename": "statement_documents",
+        "indexname": "statement_documents_active_sha256_uq",
+        "indexdef": "CREATE UNIQUE INDEX statement_documents_active_sha256_uq ON public.statement_documents USING btree (owner_user_id, account_id, sha256_hex) WHERE ((status)::text = 'ACTIVE'::text)"
+      },
+      {
+        "tablename": "statement_documents",
+        "indexname": "statement_documents_delete_request_uq",
+        "indexdef": "CREATE UNIQUE INDEX statement_documents_delete_request_uq ON public.statement_documents USING btree (owner_user_id, account_id, delete_request_id) WHERE (delete_request_id IS NOT NULL)"
+      },
+      {
+        "tablename": "statement_documents",
+        "indexname": "statement_documents_pkey",
+        "indexdef": "CREATE UNIQUE INDEX statement_documents_pkey ON public.statement_documents USING btree (id)"
+      },
+      {
+        "tablename": "statement_documents",
+        "indexname": "statement_documents_storage_key_uq",
+        "indexdef": "CREATE UNIQUE INDEX statement_documents_storage_key_uq ON public.statement_documents USING btree (owner_user_id, account_id, storage_key) WHERE (storage_key IS NOT NULL)"
+      },
+      {
         "tablename": "transfer_proposal_cancellations",
         "indexname": "transfer_proposal_cancellations_owner_user_id_account_id_contro",
         "indexdef": "CREATE UNIQUE INDEX transfer_proposal_cancellations_owner_user_id_account_id_contro ON public.transfer_proposal_cancellations USING btree (owner_user_id, account_id, control_request_id)"
@@ -6169,6 +6858,11 @@
         "proname": "hb_saving_snapshot",
         "arguments": "e savings_events",
         "definition": "CREATE OR REPLACE FUNCTION public.hb_saving_snapshot(e savings_events)\n RETURNS jsonb\n LANGUAGE sql\n STABLE\nAS $function$\n SELECT jsonb_build_object('schemaVersion',1,'revisionId',e.id,'savingsId',e.savings_id,\n 'originatingPeriodId',g.originating_period_id,'fundingPeriodId',e.funding_period_id,'title',e.title,\n 'amountCents',e.amount_cents::text,'status',e.status)\n FROM savings_goals g WHERE g.id=e.savings_id AND g.owner_user_id=e.owner_user_id AND g.account_id=e.account_id\n$function$\n"
+      },
+      {
+        "proname": "hb_statement_documents_update_guard",
+        "arguments": "",
+        "definition": "CREATE OR REPLACE FUNCTION public.hb_statement_documents_update_guard()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF NEW.id IS DISTINCT FROM OLD.id\n    OR NEW.owner_user_id IS DISTINCT FROM OLD.owner_user_id\n    OR NEW.account_id IS DISTINCT FROM OLD.account_id\n    OR NEW.statement_period IS DISTINCT FROM OLD.statement_period\n    OR NEW.original_filename IS DISTINCT FROM OLD.original_filename\n    OR NEW.mime_type IS DISTINCT FROM OLD.mime_type\n    OR NEW.byte_size IS DISTINCT FROM OLD.byte_size\n    OR NEW.sha256_hex IS DISTINCT FROM OLD.sha256_hex\n    OR NEW.storage_provider IS DISTINCT FROM OLD.storage_provider\n    OR NEW.request_id IS DISTINCT FROM OLD.request_id\n    OR NEW.created_at IS DISTINCT FROM OLD.created_at\n    OR NEW.uploaded_by IS DISTINCT FROM OLD.uploaded_by THEN\n    RAISE EXCEPTION 'IMMUTABLE_STATEMENT_IDENTITY' USING ERRCODE = '23514';\n  END IF;\n\n  IF OLD.status = 'PENDING_UPLOAD' AND NEW.status = 'ACTIVE' THEN\n    IF NEW.storage_key IS DISTINCT FROM OLD.storage_key\n      OR NEW.uploaded_at IS NULL\n      OR NEW.deleted_at IS NOT NULL\n      OR NEW.deleted_by IS NOT NULL\n      OR NEW.delete_request_id IS NOT NULL\n      OR NEW.blob_deleted_at IS NOT NULL THEN\n      RAISE EXCEPTION 'INVALID_STATEMENT_TRANSITION' USING ERRCODE = '23514';\n    END IF;\n    RETURN NEW;\n  END IF;\n\n  IF OLD.status = 'PENDING_UPLOAD' AND NEW.status = 'FAILED_UPLOAD' THEN\n    IF NEW.storage_key IS DISTINCT FROM OLD.storage_key\n      OR NEW.uploaded_at IS NOT NULL\n      OR NEW.deleted_at IS NOT NULL\n      OR NEW.deleted_by IS NOT NULL\n      OR NEW.delete_request_id IS NOT NULL\n      OR NEW.blob_deleted_at IS NOT NULL THEN\n      RAISE EXCEPTION 'INVALID_STATEMENT_TRANSITION' USING ERRCODE = '23514';\n    END IF;\n    RETURN NEW;\n  END IF;\n\n  IF OLD.status = 'ACTIVE' AND NEW.status = 'DELETED' THEN\n    IF NEW.storage_key IS DISTINCT FROM OLD.storage_key\n      OR NEW.uploaded_at IS DISTINCT FROM OLD.uploaded_at\n      OR NEW.deleted_at IS NULL\n      OR NEW.deleted_by IS NULL\n      OR NEW.delete_request_id IS NULL\n      OR NEW.blob_deleted_at IS NOT NULL THEN\n      RAISE EXCEPTION 'INVALID_STATEMENT_TRANSITION' USING ERRCODE = '23514';\n    END IF;\n    RETURN NEW;\n  END IF;\n\n  IF OLD.status IN ('DELETED', 'FAILED_UPLOAD') AND NEW.status = OLD.status THEN\n    IF OLD.blob_deleted_at IS NULL\n      AND NEW.blob_deleted_at IS NOT NULL\n      AND NEW.storage_key IS NULL\n      AND NEW.uploaded_at IS NOT DISTINCT FROM OLD.uploaded_at\n      AND NEW.deleted_at IS NOT DISTINCT FROM OLD.deleted_at\n      AND NEW.deleted_by IS NOT DISTINCT FROM OLD.deleted_by\n      AND NEW.delete_request_id IS NOT DISTINCT FROM OLD.delete_request_id THEN\n      RETURN NEW;\n    END IF;\n    RAISE EXCEPTION 'INVALID_STATEMENT_TRANSITION' USING ERRCODE = '23514';\n  END IF;\n\n  RAISE EXCEPTION 'INVALID_STATEMENT_TRANSITION' USING ERRCODE = '23514';\nEND;\n$function$\n"
       },
       {
         "proname": "hb_transfer_final_source",
@@ -6649,6 +7343,78 @@
       },
       {
         "relname": "savings_goals_pkey",
+        "relkind": "i",
+        "relrowsecurity": false,
+        "relforcerowsecurity": false
+      },
+      {
+        "relname": "statement_docs_scope_id_uq",
+        "relkind": "i",
+        "relrowsecurity": false,
+        "relforcerowsecurity": false
+      },
+      {
+        "relname": "statement_docs_scope_req_uq",
+        "relkind": "i",
+        "relrowsecurity": false,
+        "relforcerowsecurity": false
+      },
+      {
+        "relname": "statement_document_events",
+        "relkind": "r",
+        "relrowsecurity": false,
+        "relforcerowsecurity": false
+      },
+      {
+        "relname": "statement_document_events_pkey",
+        "relkind": "i",
+        "relrowsecurity": false,
+        "relforcerowsecurity": false
+      },
+      {
+        "relname": "statement_documents",
+        "relkind": "r",
+        "relrowsecurity": false,
+        "relforcerowsecurity": false
+      },
+      {
+        "relname": "statement_documents_active_list_idx",
+        "relkind": "i",
+        "relrowsecurity": false,
+        "relforcerowsecurity": false
+      },
+      {
+        "relname": "statement_documents_active_sha256_uq",
+        "relkind": "i",
+        "relrowsecurity": false,
+        "relforcerowsecurity": false
+      },
+      {
+        "relname": "statement_documents_delete_request_uq",
+        "relkind": "i",
+        "relrowsecurity": false,
+        "relforcerowsecurity": false
+      },
+      {
+        "relname": "statement_documents_pkey",
+        "relkind": "i",
+        "relrowsecurity": false,
+        "relforcerowsecurity": false
+      },
+      {
+        "relname": "statement_documents_storage_key_uq",
+        "relkind": "i",
+        "relrowsecurity": false,
+        "relforcerowsecurity": false
+      },
+      {
+        "relname": "statement_events_doc_kind_uq",
+        "relkind": "i",
+        "relrowsecurity": false,
+        "relforcerowsecurity": false
+      },
+      {
+        "relname": "statement_events_req_kind_uq",
         "relkind": "i",
         "relrowsecurity": false,
         "relforcerowsecurity": false

@@ -257,10 +257,10 @@ it('HB12-S36 foreign identity/scope denied and S40 aggregate overflow rolls back
   const max=await fixture(true,'9223372036854775807');await unchangedFailure(max,()=>next(max,'INCREASE','2026-10-03','1'),'MONEY_RANGE');
   await unchangedFailure(max,()=>commit(max,[change('CREATE',{effectiveDate:'2026-10-03',data:{...change().data,amountCents:'1'}})]),'MONEY_RANGE');
 });
-it('HB12 migration replay has five entries, nineteen tables',async()=>{
+it('HB12 migration replay has seven entries, twenty-two tables',async()=>{
   await migrate(db.db,{migrationsFolder:'./drizzle'});await migrate(db.db,{migrationsFolder:'./drizzle'});
-  expect((await db.db.execute(sql`SELECT * FROM drizzle.__drizzle_migrations`)).rows).toHaveLength(6);
-  expect((await db.db.execute(sql`SELECT table_name FROM information_schema.tables WHERE table_schema='public'`)).rows).toHaveLength(20);
+  expect((await db.db.execute(sql`SELECT * FROM drizzle.__drizzle_migrations`)).rows).toHaveLength(7);
+  expect((await db.db.execute(sql`SELECT table_name FROM information_schema.tables WHERE table_schema='public'`)).rows).toHaveLength(22);
 });
 
 async function closeFixture(f: Scope, supported=true) {

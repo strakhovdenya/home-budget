@@ -43,6 +43,13 @@
       "when": 1793646584083,
       "tag": "0005_period_transfers",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797725914947,
+      "tag": "0006_statement_documents",
+      "breakpoints": true
     }
   ]
 }

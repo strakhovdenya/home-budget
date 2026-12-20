@@ -339,22 +339,38 @@ required before publication. No HBH gate-binding or CI expansion is an MVP gate.
 **Retained context:** [cancelled plan](planning/hb-023-october-one-time-transfer.md), [import disposition](IMPORT_OCTOBER.md), [closed questions](OPEN_QUESTIONS.md#hb-023--cancelled-owner-decision--2026-11-17). Any future October work requires a new explicit owner request.
 
 ### HB-024 · Optional categories and private export
-**Status:** Planned · **Priority:** P1 · **Dependencies:** HB-017, HB-022 · **Area:** reporting
-**Deliverables:** optional uncategorized operations, category corrections, JSON/CSV user export.
-**Acceptance:** new category never changes cash amount/period; export respects auth and contains explicit provenance.
+**Status:** Cancelled (owner decision) · **Date:** 2026-12-20 · **Priority:** P1 · **Former dependencies:** HB-017, HB-022 · **Area:** reporting
+**Disposition:** owner cancelled HB-024 (not Done). Private JSON/CSV export is not needed by the owner. Optional operation categorization and category corrections are moved into [HB-026](#hb-026--распознавание-и-аналитика-банковских-выписок) (bank statement parsing and analytics). No export endpoint, serializer or categorization code will be implemented under HB-024. Cancellation claims no implementation or test evidence.
 
-## M4 — PDF bank statements (later, gated)
+## M4 — PDF bank statements (planning / gated)
 
-### HB-025 · Secure PDF upload and document links
-**Status:** Planned · **Priority:** P2 · **Dependencies:** M2, private object-storage/security review · **Area:** documents
-**Deliverables:** private upload, per-user access validation, document linked to statement month.
-**Acceptance:** PDF optional; upload date can differ from statement period; no public URLs or Git storage.
+### HB-025 · Архив банковских выписок
+**Status:** Done (Independent Review: `APPROVED`; Owner Accepted 2026-12-20 on `feat/hb-025-bank-statement-archive`; publication, live Preview Gate `HB25-S19`, and cloud migration `0006` remain separately gated release steps) · **Priority:** P1 *(upgraded from `P2` by owner decision `Q-HB25-01`, 2026-12-20)* · **Dependencies:** M2, HB-022 (Done) · **Area:** documents / analytics UI
+**Owner decisions (2026-12-20, all Option A approved):** `Q-HB25-01` (`HB-025`/`HB-026` → `P1`), `Q-HB25-02` (Vercel Blob Private for PDF + Neon PostgreSQL for metadata, with strict actual resource-identity prod/preview/local isolation), `Q-HB25-03` (server-side PDF upload up to `4 MiB`), `Q-HB25-04` (multiple distinct PDFs per month; physical Blob deletion while retaining metadata tombstone and audit), `Q-HB25-05` (authorized new-tab inline viewing preserving global `X-Frame-Options: DENY`), `Q-HB25-06` (normative `B` clarification deferred to `HB-026` planning, non-blocking for `HB-025`).
+**Deliverables:** full user-facing private bank statement PDF archive:
+- authenticated server-side PDF upload (`<= 4 MiB`), private storage in Vercel Blob Private (metadata/audit in Neon PostgreSQL, isolated local adapters in tests/CI), authorized new-tab inline view and download;
+- explicit binding of each statement to a calendar month (`YYYY-MM`) independent of upload date;
+- upload of multiple distinct statements for any past months and in arbitrary order;
+- server-side content deduplication (`SHA-256`) preventing repeated upload of identical active files, plus serialized single-`putPrivate` per-key idempotency, `FOR UPDATE` activation fencing, `>= 24h` cleanup finalization and authoritative prefix reconciliation preventing undetectable PDF reappearance;
+- compact isolated «Выписки» (`Statements` / `Kontoauszüge`) tab inside existing `/analytics` without modifying financial domain `View` or adding a new top-level navigation item;
+- RU/DE/EN localization, mobile-first (`320×640`) and desktop (`1280×900`) responsive layout in existing MUI light/dark themes.
+**Acceptance:**
+- PDF archive is strictly optional and informational; zero automatic mutation of `B/A/R/S/F`, checkpoints, reserves, savings, daily limit or closed report versions (`BR-01..BR-11`, `ADR0001–0003`);
+- every read/upload/view/download/delete is server-authorized by owned account (`HB-007`), enforces strict multipart/CSRF/PDF-filter/headers/privacy controls, composite DB constraints, deterministic keyset pagination, safe physical Blob deletion with retained tombstone/audit, and fail-closed actual Blob Store ID + Neon DB host/name isolation verified before any cloud write or migration (including isolated preview private-access verification before release);
+- minimal forward-compatible DB schema ready for future `HB-026` without premature parsing, OCR, antivirus, categorization or statement-analytics infrastructure.
+**Planning artifacts:** [technical & UX plan (R3)](planning/hb-025-bank-statement-archive.md) · [acceptance scenarios (R3)](../tests/scenarios/phase-01/hb-025-bank-statement-archive.md) · [decisions & questions](OPEN_QUESTIONS.md#hb-025--hb-026--архив-и-аналитика-банковских-выписок-owner-decisions-2026-12-20).
 
-### HB-026 · Statement parsing and supervised reconciliation
-**Status:** Planned · **Priority:** P2 · **Dependencies:** HB-025, HB-010, HB-022 · **Area:** documents/finance
-**Deliverables:** parser candidates, match/approve/ignore workflow, category suggestions.
-**Acceptance:** imported proposal not automatically posted; matched details explain checkpoint differences without debiting card again; closed report changes only through new version.
-**Cases:** F-012/F-014.
+### HB-026 · Распознавание и аналитика банковских выписок
+**Status:** Planned (concept & boundaries documented, R2 updated; separate planning, review and owner approval required) · **Priority:** P1 *(upgraded from `P2` by owner decision `Q-HB25-01`, 2026-12-20)* · **Dependencies:** HB-025, HB-010, HB-022 · **Area:** documents / analytics / finance-adjacent
+**Deliverables (future concept):**
+- supervised transaction extraction from archived PDF statements;
+- automatic category suggestions with user-editable category corrections (migrated from cancelled `HB-024`);
+- analysis of income, bank outflows vs consumer expenses (ATM cash withdrawals and internal transfers are not automatically counted as consumer expenses) and recurring payments separate from allocation deltas;
+- calendar bank-history comparison against saved balance checkpoints, tolerating arbitrary discrepancies (including owner-counted cash inside `B`) without requiring discrepancy explanations or creating a separate cash ledger, and showing explicit intra-day ambiguity when operation order relative to a same-day checkpoint is unproven;
+- support for missed months and absent checkpoints without balance interpolation;
+- historical analytics enrichment while strictly preserving original immutable closed report versions (`v1`, `v2` only via explicit reviewed correction).
+**Acceptance:** imported/parsed proposals are never auto-posted; zero automatic mutation of `B/A/R/S/F`, no double debit, no synthetic checkpoints, no automatic obligation confirmation and no daily limit change from PDF import; closed reports change only through explicit reviewed new versions.
+**Concept & boundaries:** [HB-026 concept (R2)](planning/hb-026-statement-parsing-analytics-concept.md) · **Cases:** F-012/F-014.
 
 ## Post-MVP — separately gated precision
 

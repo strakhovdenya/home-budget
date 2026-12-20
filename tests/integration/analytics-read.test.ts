@@ -67,7 +67,7 @@ async function census() {
     if (!/^[a-z_]+$/.test(name)) throw new Error('UNEXPECTED_TABLE');
     result.push({ name, rows: (await database.db.execute(sql`SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text),'[]'::jsonb) rows FROM ${sql.raw(name)} t`)).rows });
   }
-  expect(result).toHaveLength(20); return result;
+  expect(result).toHaveLength(22); return result;
 }
 function open(scope: AuthorizedScope) {
   return createAnalyticsReader(readonlyDatabase).open(scope, { schemaVersion: 1, selection: { dayH: null, knowledgeAnchor: null, report: null } });
@@ -96,7 +96,7 @@ it('HB22-01/11 distinguishes unknown/zero and fails foreign membership without a
   const afterForeignSeed = await census();
   expect(await reader.read(stranger, zero.query)).toMatchObject({ ok: false });
   expect(await census()).toEqual(afterForeignSeed);
-  expect(afterSeed.length).toBe(20);
+  expect(afterSeed.length).toBe(22);
 });
 it('HB22-17 groups all 24 identities before filters/paging, with full reserve equality and no writes', async () => {
   const scope = await fixture();

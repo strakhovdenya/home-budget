@@ -44245,7 +44245,7 @@
     },
     {
       "path": "docs/ARCHITECTURE.md",
-      "sha256": "05ac4e38e3f477a52a299b7d497fbc76fbbb4660a9796dc30535152b8221301a"
+      "sha256": "4f366bdb39e72dd6d94a8bcac70200847313be5dd3acee5e826bfe77dc3b6d18"
     },
     {
       "path": "docs/architecture.json",
@@ -44253,7 +44253,7 @@
     },
     {
       "path": "docs/DATA_MODEL.md",
-      "sha256": "da1146c2f53b957cc238e6c8385254dbd1054893923ffcd2faf435f0dbafc7bd"
+      "sha256": "d435e36a9e7f7e2b44850fa7b0024b1cd6011307af25492c79a668e782c016ca"
     },
     {
       "path": "docs/conventions.md",
@@ -44269,11 +44269,11 @@
     },
     {
       "path": "docs/TASKS.md",
-      "sha256": "8169f0b574f981128768c4ca08e44e1fb21b681d2b7c2c60c7b35d608f8fc4e3"
+      "sha256": "e407b396fb4054c9ff54875c07b40aba7ae5df26bd1b5eb51d6c46a2765c507f"
     },
     {
       "path": "docs/OPEN_QUESTIONS.md",
-      "sha256": "53be010dc538bbfe4714e0b42a37dedcb1eefa1f055b09b08f9c931511d644ec"
+      "sha256": "61ff759afd82be542925bb6b155fc514e82008593b6067a7fa0296af1dd12255"
     },
     {
       "path": "docs/IMPLEMENTATION_PLAN.md",

@@ -56,7 +56,7 @@ async function census() {
     const contents = await database.db.execute(sql`SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text),'[]'::jsonb) AS rows FROM ${sql.raw(name)} t`);
     result.push({ name, rows: contents.rows });
   }
-  expect(result).toHaveLength(20);
+  expect(result).toHaveLength(22);
   return result;
 }
 

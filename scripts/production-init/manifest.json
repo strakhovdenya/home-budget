@@ -37,6 +37,11 @@
       "tag": "0005_period_transfers",
       "when": 1793646584083,
       "sha256": "d80bd65ec45863cfbc6a92c04430616294d37ae892b8c1adfa08b634afb12bb0"
+    },
+    {
+      "tag": "0006_statement_documents",
+      "when": 1797725914947,
+      "sha256": "4003c1ee0fa6e48e5a5e0a0327a2183f4ebf2d5e51865df431c52742abf35913"
     }
   ]
 }

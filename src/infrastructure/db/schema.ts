@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { pgTable, uuid, text, bigint, integer, boolean, date, timestamp, jsonb, unique, foreignKey, check, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, varchar, char, bigint, integer, boolean, date, timestamp, jsonb, unique, foreignKey, check, type AnyPgColumn } from 'drizzle-orm/pg-core';
 
 // SQL triggers/deferrable constraints in 0001 are part of this schema contract.
 const money = (name: string) => bigint(name, { mode: 'bigint' });
@@ -120,3 +120,59 @@ export const reportHeads = pgTable('report_heads', {
 export const auditEvents = pgTable('audit_events', {
   ...fact(), eventKind: text('event_kind').notNull(), effectiveDate: date('effective_date').notNull(), reason: text('reason').notNull(), beforeAfter: jsonb('before_after').notNull(),
 }, t => [...factKeys(t), ]);
+
+export const statementDocuments = pgTable('statement_documents', {
+  ...scope(),
+  statementPeriod: varchar('statement_period', { length: 7 }).notNull(),
+  status: varchar('status', { length: 24 }).notNull(),
+  originalFilename: varchar('original_filename', { length: 255 }).notNull(),
+  mimeType: varchar('mime_type', { length: 64 }).notNull(),
+  byteSize: integer('byte_size').notNull(),
+  sha256Hex: char('sha256_hex', { length: 64 }).notNull(),
+  storageProvider: varchar('storage_provider', { length: 32 }).notNull(),
+  storageKey: text('storage_key'),
+  requestId: uuid('request_id').notNull(),
+  deleteRequestId: uuid('delete_request_id'),
+  createdAt: instant('created_at').notNull().defaultNow(),
+  uploadedAt: instant('uploaded_at'),
+  uploadedBy: uuid('uploaded_by').notNull().references(() => users.id, { onDelete: 'restrict' }),
+  deletedAt: instant('deleted_at'),
+  deletedBy: uuid('deleted_by').references(() => users.id, { onDelete: 'restrict' }),
+  blobDeletedAt: instant('blob_deleted_at'),
+}, t => [
+  unique('statement_docs_scope_id_uq').on(t.ownerUserId, t.accountId, t.id),
+  unique('statement_docs_scope_req_uq').on(t.ownerUserId, t.accountId, t.requestId),
+  foreignKey({ name: 'statement_docs_account_fk', columns: [t.ownerUserId, t.accountId], foreignColumns: [accounts.ownerUserId, accounts.id] }).onDelete('restrict'),
+  check('statement_period_format', sql`${t.statementPeriod} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$' AND left(${t.statementPeriod}, 4) <> '0000'`),
+  check('statement_status_valid', sql`${t.status} IN ('PENDING_UPLOAD','ACTIVE','FAILED_UPLOAD','DELETED')`),
+  check('statement_mime_pdf', sql`${t.mimeType} = 'application/pdf'`),
+  check('statement_byte_size_bounds', sql`${t.byteSize} > 0 AND ${t.byteSize} <= 4194304`),
+  check('statement_sha256_hex_format', sql`${t.sha256Hex} ~ '^[0-9a-f]{64}$'`),
+  check('statement_storage_provider_valid', sql`${t.storageProvider} IN ('vercel_blob','local_fs')`),
+  check(
+    'statement_status_columns_consistent',
+    sql`(${t.status} = 'PENDING_UPLOAD' AND ${t.uploadedAt} IS NULL AND ${t.deletedAt} IS NULL AND ${t.deletedBy} IS NULL AND ${t.deleteRequestId} IS NULL AND ${t.blobDeletedAt} IS NULL AND ${t.storageKey} IS NOT NULL AND length(${t.storageKey}) > 0)
+      OR (${t.status} = 'ACTIVE' AND ${t.uploadedAt} IS NOT NULL AND ${t.deletedAt} IS NULL AND ${t.deletedBy} IS NULL AND ${t.deleteRequestId} IS NULL AND ${t.blobDeletedAt} IS NULL AND ${t.storageKey} IS NOT NULL AND length(${t.storageKey}) > 0)
+      OR (${t.status} = 'FAILED_UPLOAD' AND ${t.uploadedAt} IS NULL AND ${t.deletedAt} IS NULL AND ${t.deletedBy} IS NULL AND ${t.deleteRequestId} IS NULL AND ((${t.blobDeletedAt} IS NULL AND ${t.storageKey} IS NOT NULL AND length(${t.storageKey}) > 0) OR (${t.blobDeletedAt} IS NOT NULL AND ${t.storageKey} IS NULL)))
+      OR (${t.status} = 'DELETED' AND ${t.uploadedAt} IS NOT NULL AND ${t.deletedAt} IS NOT NULL AND ${t.deletedBy} IS NOT NULL AND ${t.deleteRequestId} IS NOT NULL AND ((${t.blobDeletedAt} IS NULL AND ${t.storageKey} IS NOT NULL AND length(${t.storageKey}) > 0) OR (${t.blobDeletedAt} IS NOT NULL AND ${t.storageKey} IS NULL)))`,
+  ),
+]);
+
+export const statementDocumentEvents = pgTable('statement_document_events', {
+  ...scope(),
+  documentId: uuid('document_id').notNull(),
+  eventKind: varchar('event_kind', { length: 24 }).notNull(),
+  actorUserId: uuid('actor_user_id').notNull().references(() => users.id, { onDelete: 'restrict' }),
+  requestId: uuid('request_id').notNull(),
+  occurredAt: instant('occurred_at').notNull().defaultNow(),
+  metadataJson: jsonb('metadata_json').notNull(),
+}, t => [
+  unique('statement_events_doc_kind_uq').on(t.ownerUserId, t.accountId, t.documentId, t.eventKind),
+  unique('statement_events_req_kind_uq').on(t.ownerUserId, t.accountId, t.requestId, t.eventKind),
+  foreignKey({
+    name: 'statement_events_doc_fk',
+    columns: [t.ownerUserId, t.accountId, t.documentId],
+    foreignColumns: [statementDocuments.ownerUserId, statementDocuments.accountId, statementDocuments.id],
+  }).onDelete('restrict'),
+  check('statement_event_kind_valid', sql`${t.eventKind} IN ('UPLOADED','DELETED')`),
+]);

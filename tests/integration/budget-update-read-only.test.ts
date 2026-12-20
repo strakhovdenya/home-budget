@@ -47,7 +47,7 @@ async function census() {
       if (!/^[a-z_]+$/.test(tablename)) throw Error('UNEXPECTED_TABLE');
       rows.push((await client.query('SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text),\'[]\'::jsonb)::text rows FROM "' + tablename + '" t')).rows[0].rows);
     }
-    expect(tables).toHaveLength(20); return JSON.stringify(rows);
+    expect(tables).toHaveLength(22); return JSON.stringify(rows);
   } finally { await client.end(); }
 }
 async function fixture() {
@@ -77,8 +77,9 @@ it('HB21-B-R02 SELECT-only status/history prove own original receipt and refuse 
   expect(await census()).toBe(before);
 });
 it('HB21-B-R02 runtime remains SELECT-only and cannot acquire FOR UPDATE or perform DML/DDL', async () => {
-  const client = new pg.Client({ connectionString: readUrl }); await client.connect(); const before = await census();
+  const client = new pg.Client({ connectionString: readUrl }); await client.connect();
   try {
+    const before = await census();
     expect((await client.query('SELECT current_user role')).rows[0].role).toBe(role);
     for (const statement of ['SELECT id FROM accounts FOR UPDATE', 'UPDATE accounts SET display_name=display_name WHERE false', 'CREATE TABLE hb21_forbidden(id int)']) {
       await expect(client.query(statement)).rejects.toMatchObject({ code: '42501' });

@@ -1,5 +1,15 @@
 # HB-006 database runbook and physical contract
 
+## HB-025 forward extension (`0006_statement_documents.sql`, Done — Owner Accepted 2026-12-20)
+
+Current migration chain is `0000`–`0006`; 22 public tables. Forward-only `0006_statement_documents.sql` adds non-financial private PDF archive tables `statement_documents` and `statement_document_events` without modifying `0000`–`0005` or any financial table, counter (`aggregate_revision`, `recorded_seq`), or `budget_updates`.
+- Composite FKs (`statement_docs_account_fk`, `statement_events_doc_fk`) and composite UNIQUE constraints (`statement_docs_scope_id_uq`, `statement_docs_scope_req_uq`, `statement_events_doc_kind_uq`, `statement_events_req_kind_uq`) enforce owner/account scoping and idempotency.
+- Partial unique indexes enforce active SHA-256 deduplication (`statement_documents_active_sha256_uq`), exclusive `storage_key` ownership (`statement_documents_storage_key_uq`), and delete idempotency (`statement_documents_delete_request_uq`), alongside deterministic keyset index `statement_documents_active_list_idx (owner_user_id, account_id, statement_period DESC, uploaded_at DESC, id DESC) WHERE status = 'ACTIVE'`.
+- Triggers enforce immutable identity and strict status transitions (`statement_documents_before_update_guard`), forbid physical row `DELETE` (`statement_documents_before_delete_guard`), and enforce append-only audit events (`statement_document_events_append_only_guard`).
+- Cloud Neon target verification (`src/infrastructure/db/target-guard.ts`) validates both pooled `DATABASE_URL` and direct `DATABASE_URL_UNPOOLED` + DB name (including `-pooler` endpoint normalization and Preview exclusion of both pooled and direct production targets), while `validateLocalRuntimeDatabaseTarget` ensures `LocalFsStatementStore` (`isolated-local`) rejects any remote/Neon URL before opening a DB connection (including Server Actions authorization) without weakening existing local-only `requireLocalDatabaseTargets`.
+- Explicit bounded maintenance (`reconcileAndCleanupStatementBlobs`) is exposed via protected entry points `POST /api/statements/reconcile` (HB-007 auth + CSRF + JSON `{ batchLimit?: 1..200, listCursor?: string | null }`) and Server Action `reconcileStatementsAction`; repeat with `listCursor: report.nextListCursor` while `report.hasMoreList` is `true`. Ordinary reads (`listStatements`, `openStatementFile`) remain strictly read-only.
+- Note: `scripts/production-init/` manifest still pins `0000`–`0005` until separately authorized for production publication. Evidence: [HB-025 verification](planning/hb-025-verification.md).
+
 ## HB-014 coherent projection reader
 
 No migration, dependency or financial-write change. projection-reader rechecks

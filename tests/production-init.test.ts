@@ -26,8 +26,8 @@ it('requires explicit target-bound GO and exact separately reviewed current comm
 it('operator refuses missing mode before any provider or SQL request',async()=>{
   await expect(runOperator({},[])).rejects.toThrow('MODE_REQUIRED');
 });
-it('loads exact six reviewed hashes, retaining PL/pgSQL semicolons and original journal timestamps',()=>{
-  const migrations=loadMigrations(process.cwd());expect(migrations).toHaveLength(6);
+it('loads exact seven reviewed hashes, retaining PL/pgSQL semicolons and original journal timestamps',()=>{
+  const migrations=loadMigrations(process.cwd());expect(migrations).toHaveLength(7);
   expect(migrations[3].statements.some(s=>s.includes('CREATE FUNCTION hb_obligation_integrity') && (s.match(/;/g)?.length??0)>5)).toBe(true);
   expect(migrations.map(m=>m.hash)).toEqual(target.migrations.map(m=>m.sha256));
 });
@@ -40,8 +40,8 @@ it.each(['sql','journal','extra'])('rejects changed %s source before opening any
 it('expected schema fingerprint describes all actual original tables, constraints, triggers and functions',()=>{
   const schema=JSON.parse(readFileSync('scripts/production-init/schema.json','utf8'));
   expect(catalogHash(schema.catalog as Catalog)).toBe(schema.sha256);
-  expect(new Set(schema.catalog.columns.map((r:{table_name:string})=>r.table_name)).size).toBe(20);
-  expect(schema.catalog.constraints).toHaveLength(374);expect(schema.catalog.triggers).toHaveLength(46);
+  expect(new Set(schema.catalog.columns.map((r:{table_name:string})=>r.table_name)).size).toBe(22);
+  expect(schema.catalog.constraints).toHaveLength(415);expect(schema.catalog.triggers).toHaveLength(49);
 });
 it.each(['valid','project','branch','endpoint','database'])('provider identity mismatch (%s) refuses exact target',async(kind)=>{
   const objects:Record<string,unknown>={
