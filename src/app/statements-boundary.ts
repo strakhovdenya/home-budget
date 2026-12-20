@@ -124,6 +124,10 @@ export function getRuntimeStatementUseCases(
       now: () => new Date(),
       currentBerlinMonth: () => currentBerlinMonthFromClock(),
       newDocumentId: () => crypto.randomUUID(),
+      newCorrelationId: () => crypto.randomUUID(),
+      onFailure: (event) => {
+        console.error(JSON.stringify(event));
+      },
     });
     return { ok: true, useCases, computeSha256Hex };
   } catch (error) {

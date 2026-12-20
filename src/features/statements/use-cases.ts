@@ -30,6 +30,11 @@ import type {
   StatementBlobStore,
   StatementRepository,
 } from '@/domain/statements/ports';
+import {
+  buildStatementDiagnosticEvent,
+  type StatementDiagnosticEvent,
+  type StatementDiagnosticPhase,
+} from './diagnostics';
 
 export interface StatementScope {
   readonly ownerUserId: string;
@@ -68,6 +73,8 @@ export interface StatementUseCaseDependencies {
   readonly currentBerlinMonth: () => string;
   readonly newDocumentId: () => string;
   readonly putTimeoutMs?: number;
+  readonly onFailure?: (event: StatementDiagnosticEvent) => void;
+  readonly newCorrelationId?: () => string;
 }
 
 const DEFAULT_PUT_TIMEOUT_MS = 30_000;
@@ -121,6 +128,22 @@ async function readStreamBounded(
 export function createStatementUseCases(deps: StatementUseCaseDependencies) {
   const putTimeoutMs = deps.putTimeoutMs ?? DEFAULT_PUT_TIMEOUT_MS;
 
+  function reportFailure(phase: StatementDiagnosticPhase, error: unknown): void {
+    if (!deps.onFailure) {
+      return;
+    }
+    try {
+      const correlationId = deps.newCorrelationId ? deps.newCorrelationId() : deps.newDocumentId();
+      const event = buildStatementDiagnosticEvent(phase, error, {
+        correlationId,
+        timestamp: deps.now().toISOString(),
+      });
+      deps.onFailure(event);
+    } catch {
+      // Diagnostic reporting must never alter upload/delete/commit outcomes.
+    }
+  }
+
   async function runActivationPhase(
     scope: StatementScope,
     record: StatementRecord,
@@ -136,8 +159,9 @@ export function createStatementUseCases(deps: StatementUseCaseDependencies) {
         requestId: record.requestId,
         now,
       });
-    } catch {
+    } catch (error) {
       // H1 invariant: NEVER call deletePrivate when activation COMMIT outcome is unknown.
+      reportFailure('ACTIVATE_UPLOAD', error);
       return { ok: false, code: 'COMMIT_OUTCOME_UNKNOWN' };
     }
 
@@ -259,8 +283,9 @@ export function createStatementUseCases(deps: StatementUseCaseDependencies) {
         uploadedBy: scope.ownerUserId,
         now,
       });
-    } catch {
+    } catch (error) {
       // Unknown DB reservation outcome: never start putPrivate without proven reservation ownership.
+      reportFailure('RESERVE_UPLOAD', error);
       return { ok: false, code: 'COMMIT_OUTCOME_UNKNOWN' };
     }
 
@@ -370,7 +395,8 @@ export function createStatementUseCases(deps: StatementUseCaseDependencies) {
         contentType: 'application/pdf',
         signal: AbortSignal.timeout(putTimeoutMs),
       });
-    } catch {
+    } catch (error) {
+      reportFailure('BLOB_PUT', error);
       try {
         await deps.repository.markUploadFailed({
           ownerUserId: scope.ownerUserId,
@@ -476,8 +502,9 @@ export function createStatementUseCases(deps: StatementUseCaseDependencies) {
         deleteRequestId: normalizedDeleteReqId,
         now,
       });
-    } catch {
+    } catch (error) {
       // Unknown COMMIT outcome for delete: do NOT call deletePrivate.
+      reportFailure('MARK_DELETED', error);
       return { ok: false, code: 'COMMIT_OUTCOME_UNKNOWN' };
     }
 
